@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Промпты · Цифровой аналитик · Встреча 5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f5f4f2; --surface: #ffffff; --ink: #1c1c1c; --muted: #6f6f6f;
+    --line: #dddad5; --accent: #001aff; --accent-soft: #e9ebff;
+    --font-display: "Century Gothic", "Avenir Next", "Segoe UI Semibold", "Segoe UI", sans-serif;
+    --font-serif: Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  }
+  :root[data-theme="dark"] {
+    --bg: #121212; --bg-soft: #191919; --surface: #1b1b1b; --ink: #f2f1ee; --muted: #9c9c9c;
+    --line: #333333; --accent: #5b73ff; --accent-soft: #202650;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121212; --bg-soft: #191919; --surface: #1b1b1b; --ink: #f2f1ee; --muted: #9c9c9c;
+      --line: #333333; --accent: #5b73ff; --accent-soft: #202650;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; overflow-x: hidden; touch-action: manipulation; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-display); }
+  ::selection { background: var(--accent); color: #fff; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+  .wrap { max-width: 760px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(18px, 5vw, 24px) 100px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: currentColor; }
+  h1 { font-size: clamp(28px, 4.4vw, 42px); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { font-family: var(--font-serif); color: var(--muted); font-size: 18px; line-height: 1.55; max-width: 58ch; margin: 18px 0 0; }
+  h2.section { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 44px 0 4px; }
+  .hint { font-family: var(--font-serif); font-size: 15px; line-height: 1.55; color: var(--muted); margin: 10px 0 0; max-width: 62ch; }
+  .steps { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .steps li { font-family: var(--font-serif); font-size: 15px; line-height: 1.5; color: var(--ink); display: flex; gap: 12px; }
+  .steps li .n { font-family: var(--font-display); font-weight: 700; color: var(--accent); flex: none; width: 20px; }
+  .code-panel { margin-top: 18px; border: 1px solid var(--line); background: var(--surface); }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+  .code-head .label { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .code-head .copy-btn { flex: none; }
+  .copy-btn { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: #fff; background: var(--accent); border: none; padding: 8px 16px; cursor: pointer; transition: opacity .15s; }
+  .copy-btn:hover { opacity: 0.85; }
+  .copy-btn.copied { background: #2f8f5b; }
+  .code-scroll { overflow-x: auto; }
+  pre { margin: 0; padding: 18px 20px; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+  .events { margin-top: 18px; border: 1px solid var(--line); }
+  .events .row { display: grid; grid-template-columns: 200px 1fr; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .events .row:first-child { border-top: none; background: var(--bg-soft); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .events .row .ev { font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--accent); }
+  .events .row .desc { font-family: var(--font-serif); font-size: 14px; color: var(--ink); }
+  @media (max-width: 560px) { .events .row { grid-template-columns: 1fr; gap: 4px; } }
+  .after { margin-top: 28px; padding: 16px 20px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+  .after p { font-family: var(--font-serif); font-size: 15px; line-height: 1.55; color: var(--ink); margin: 0; }
+  .after p + p { margin-top: 12px; }
+  footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .theme-toggle { position: fixed; right: 18px; bottom: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow">Цифровая команда компании · Встреча 5</div>
+  <h1>Промпты: цифровой аналитик</h1>
+  <p class="lede">Третий цифровой сотрудник по той же модели найма - роль, отчёт, канал, рабочий день. Он отвечает на вопрос, который рано или поздно задаёт себе каждый: а всё это работает, в деньгах? Четыре промпта ниже идут по порядку, от первого расчёта до задачи по расписанию.</p>
+
+  <ol class="steps">
+    <li><span class="n">1</span><span>Выгрузи сделки за последний месяц из CRM или платёжной системы в Excel и положи файл в рабочую папку</span></li>
+    <li><span class="n">2</span><span>Промпт 1 - посчитать воронку. Промпт 2 - проверить, откуда взялись числа</span></li>
+    <li><span class="n">3</span><span>Промпт 3 - задать формат еженедельного отчёта. Промпт 4 - поставить всё на расписание</span></li>
+  </ol>
+
+  <h2 class="section">Что нужно в выгрузке</h2>
+  <div class="events">
+    <div class="row"><span>Колонка</span><span>Зачем</span></div>
+    <div class="row"><span class="ev">Дата создания</span><span class="desc">Чтобы считать период и сравнивать неделю с неделей</span></div>
+    <div class="row"><span class="ev">Этап</span><span class="desc">Лид / Квалифицирован / Счёт / Оплачен - по нему строится вся воронка</span></div>
+    <div class="row"><span class="ev">Сумма</span><span class="desc">Выручка и средний чек</span></div>
+    <div class="row"><span class="ev">Источник</span><span class="desc">Необязательно, но сразу видно, какой канал приносит деньги, а какой шум</span></div>
+  </div>
+  <p class="hint">Имена, телефоны и почты клиентов в выгрузке не нужны. Для подсчёта конверсии достаточно сумм и этапов, а обезличенные данные считаются ровно так же.</p>
+
+  <h2 class="section">Промпт 1 · Расчёт воронки</h2>
+  <div class="code-panel">
+    <div class="code-head"><span class="label">Первый отчёт по продажам</span><button class="copy-btn" type="button">Скопировать</button></div>
+    <div class="code-scroll"><pre>Посчитай по этому файлу воронку продаж: сколько лидов пришло,
+сколько квалифицировано, скольким выставлен счёт, сколько оплатили.
+Посчитай конверсию между каждыми соседними этапами в процентах,
+общую выручку за период и средний чек.
+Ответ дай таблицей, без лишних комментариев.</pre></div>
+  </div>
+
+  <h2 class="section">Промпт 2 · Проверка расчёта</h2>
+  <p class="hint">Ключевой промпт всей связки: именно он отличает работающую аналитику от красивой. Первые три отчёта проверяй так всегда.</p>
+  <div class="code-panel">
+    <div class="code-head"><span class="label">Откуда взялись числа</span><button class="copy-btn" type="button">Скопировать</button></div>
+    <div class="code-scroll"><pre>Покажи, из каких колонок и по какому правилу ты брал каждое число.
+Для каждого этапа воронки назови, какие строки ты в него засчитал.</pre></div>
+  </div>
+
+  <h2 class="section">Промпт 3 · Роль аналитика и формат отчёта</h2>
+  <p class="hint">Это уходит в файл-инструкцию. Если аналитик присылает таблицу на сорок строк, её перестают читать со второй недели.</p>
+  <div class="code-panel">
+    <div class="code-head"><span class="label">Роль: аналитик продаж</span><button class="copy-btn" type="button">Скопировать</button></div>
+    <div class="code-scroll"><pre>Ты аналитик продаж. Раз в неделю готовишь отчёт по файлу выгрузки сделок.
+Формат отчёта, строго в этом порядке и не длиннее пяти строк:
+1. Выручка за неделю и насколько это больше или меньше прошлой недели
+2. Один этап воронки, который просел сильнее всего - только один, не перечисляй все
+3. Одна гипотеза, почему просел
+4. Один вопрос ко мне, на который может ответить только человек
+Детали и полную таблицу показывай только если я попрошу.
+Работай с суммами и этапами, имена и телефоны клиентов в отчёт не выноси.</pre></div>
+  </div>
+
+  <h2 class="section">Промпт 4 · Рабочий день</h2>
+  <div class="code-panel">
+    <div class="code-head"><span class="label">Задача по расписанию</span><button class="copy-btn" type="button">Скопировать</button></div>
+    <div class="code-scroll"><pre>Сделай задачу по расписанию: каждый понедельник в 9:00 бери свежий файл
+выгрузки сделок из рабочей папки, считай воронку по моему промпту аналитика
+и присылай отчёт в Telegram в заданном формате.
+Доступ к файлам сделок - только на чтение.</pre></div>
+  </div>
+
+  <div class="after">
+    <p>Первый месяц сверяй цифры руками, и только потом доверяй. Цифры, в которые ты не веришь, хуже, чем отсутствие цифр - это тот же принцип десяти прогонов в контролируемом режиме, что и для любой автоматизации.</p>
+    <p>Жёсткая граница: аналитику даём доступ только на чтение. Он смотрит на сделки, а не правит их.</p>
+  </div>
+
+  <footer>
+    <span>Цифровая команда компании · Встреча 5 из 6</span>
+  </footer>
+</div>
+
+<button class="theme-toggle" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">◐</button>
+<script>
+  var root = document.documentElement;
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("цк-prompt-theme", next); } catch (e) {}
+  });
+  try {
+    var saved = localStorage.getItem("цк-prompt-theme");
+    if (saved) root.setAttribute("data-theme", saved);
+  } catch (e) {}
+
+  function showCopied(btn) {
+    btn.textContent = "Скопировано";
+    btn.classList.add("copied");
+    setTimeout(function () { btn.textContent = "Скопировать"; btn.classList.remove("copied"); }, 2000);
+  }
+  function selectVisibleText(pre) {
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  function fallbackCopy(text, btn, pre) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.fontSize = "16px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+    document.body.removeChild(ta);
+    if (copied) {
+      showCopied(btn);
+    } else {
+      selectVisibleText(pre);
+      btn.textContent = "Текст выделен - скопируй вручную";
+      setTimeout(function () { btn.textContent = "Скопировать"; }, 3000);
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".code-panel"), function (panel) {
+    var btn = panel.querySelector(".copy-btn");
+    var pre = panel.querySelector("pre");
+    if (!btn || !pre) return;
+    btn.addEventListener("click", function () {
+      var text = pre.textContent;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { showCopied(btn); }, function () { fallbackCopy(text, btn, pre); });
+        } else {
+          fallbackCopy(text, btn, pre);
+        }
+      } catch (e) {
+        fallbackCopy(text, btn, pre);
+      }
+    });
+  });
+</script>
+</body>
+</html>
