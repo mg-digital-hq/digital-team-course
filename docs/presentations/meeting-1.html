@@ -1,0 +1,907 @@
+<meta charset="UTF-8" />
+<title>Встреча 1 · Настройка Claude и онбординг</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f5f4f2;
+    --bg-dark: #121212;
+    --bg-dark-soft: #1a1a1a;
+    --ink: #1c1c1c;
+    --ink-on-dark: #ffffff;
+    --muted: #6f6f6f;
+    --muted-on-dark: #9a9a9a;
+    --line: #d9d9d9;
+    --line-on-dark: #333333;
+    --accent: #3d55a8;
+    --accent-soft: #e9ebff;
+    --accent-soft-dark: #1f2450;
+    --font-display: "Century Gothic", "Avenir Next", "Segoe UI Semibold", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+
+  body {
+    font-family: var(--font-display);
+    color: var(--ink);
+    height: 100vh;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  ::selection { background: var(--accent); color: #fff; }
+
+  .deck { position: relative; }
+
+  .slide {
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px) clamp(24px, 9vw, 140px);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .slide.dark {
+    background: var(--bg-dark);
+    color: var(--ink-on-dark);
+  }
+
+  .slide.soft { background: var(--bg-soft); }
+
+  .slide-inner {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 22px;
+  }
+
+  .slide.dark .eyebrow, .slide.soft .eyebrow { color: var(--accent); }
+
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+
+  h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.05; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.12; letter-spacing: -0.01em; }
+  h3 {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .slide.dark h3 { color: var(--muted-on-dark); }
+
+  p { font-family: var(--font-display); font-size: clamp(17px, 1.7vw, 21px); line-height: 1.55; color: var(--muted); max-width: 62ch; margin: 18px 0 0; }
+  .slide.dark p { color: #d6d6d3; }
+
+  .lede { font-family: var(--font-display); font-size: clamp(19px, 2.1vw, 25px); line-height: 1.5; color: var(--ink); max-width: 58ch; }
+  .slide.dark .lede { color: var(--ink-on-dark); }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin-top: 40px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-on-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-row span { display: inline-flex; align-items: center; gap: 8px; }
+  .meta-row span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* nav dots */
+  .nav {
+    position: fixed;
+    right: clamp(14px, 2.4vw, 34px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 40;
+  }
+  .nav button {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: background .2s, transform .2s, border-color .2s;
+  }
+  .nav button:hover { transform: scale(1.3); }
+  .nav button.active { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .counter {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    bottom: 20px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.55);
+    font-variant-numeric: tabular-nums;
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  .brand {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    top: 20px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  /* course map list */
+  .course-list { margin-top: 36px; display: flex; flex-direction: column; }
+  .course-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    align-items: baseline;
+    gap: 20px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .course-item:last-child { border-bottom: 1px solid var(--line); }
+  .course-item .num { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--muted); }
+  .course-item .name { font-size: 19px; font-weight: 600; }
+  .course-item .tag { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .course-item.active { color: var(--accent); }
+  .course-item.active .num, .course-item.active .tag { color: var(--accent); }
+
+  /* orientation split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); margin-top: 44px; }
+  @media (max-width: 560px) { .split { grid-template-columns: 1fr; } }
+
+  /* path stepper - visual step-by-step tracker */
+  .path-stepper { display: flex; align-items: flex-start; margin-top: 30px; }
+  .path-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; }
+  .path-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--line-on-dark);
+    z-index: 0;
+  }
+  .path-step.done:not(:last-child)::after { background: var(--accent); }
+  .path-step .circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--muted-on-dark);
+    z-index: 1;
+  }
+  .path-step.done .circle { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .path-step.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .path-step .lbl { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; white-space: nowrap; }
+  .path-step.now .lbl { color: var(--accent); font-weight: 600; }
+
+  /* radial compass map - slide 3 */
+  .radial { position: relative; width: 100%; max-width: min(560px, calc((100vh - 200px) / 0.8)); margin: 18px auto 0; aspect-ratio: 1 / 0.8; }
+  .radial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rnode {
+    position: absolute;
+    transform: translate(-50%, -22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 140px;
+  }
+  .rnode .circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--muted-on-dark);
+  }
+  .rnode.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .rnode .rt { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; }
+  .rnode.now .rt { color: var(--accent); font-weight: 700; }
+  .rnode.done .circle { border-color: var(--accent); color: var(--accent); background: var(--accent-soft-dark); }
+  .rnode.done .rt { color: var(--accent); }
+  .rnode .ro { font-size: 13px; font-weight: 700; text-align: center; }
+
+  .layer-tracker { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+  .layer-row {
+    display: grid;
+    grid-template-columns: 30px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-on-dark);
+    border-radius: 2px;
+  }
+  .layer-row .rn { font-family: var(--font-display); font-weight: 700; color: var(--muted-on-dark); }
+  .layer-row .lbl { font-size: 14px; font-weight: 600; }
+  .layer-row .st { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .layer-row.on { border-color: var(--accent); background: var(--accent-soft-dark); }
+  .layer-row.on .rn, .layer-row.on .st { color: var(--accent); }
+  .layer-row.done { border-color: var(--accent); }
+  .layer-row.done .rn { color: var(--accent); }
+  .layer-row.done .st { color: var(--accent); }
+
+  /* 5 layers roman */
+  .layers-grid { margin-top: 26px; display: flex; flex-direction: column; }
+  .layer-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 13px 0;
+    border-top: 1px solid var(--line-on-dark);
+  }
+  .layer-item:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .layer-item .rn { font-family: var(--font-display); font-weight: 700; font-size: 28px; color: var(--accent); line-height: 1; }
+  .layer-item .body h4 { margin: 0 0 3px; font-size: 17px; font-weight: 600; }
+  .layer-item .body p { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted-on-dark); max-width: 52ch; }
+  .layer-item .when { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); white-space: nowrap; }
+  .layer-item.today .when { color: var(--accent); }
+
+  /* glossary cards */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    border: 1px solid var(--line);
+    padding: 26px 26px 24px;
+    background: #fff;
+  }
+  .card .term { font-weight: 600; font-size: 17px; margin-bottom: 8px; }
+  .card .term::before { content: "-> "; color: var(--accent); }
+  .card .def { font-family: var(--font-display); font-size: 15px; color: var(--muted); line-height: 1.5; }
+
+  /* comparison - dark slide version (used on "скилл") */
+  .compare3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-on-dark); margin-top: 40px; }
+  .compare3 .col { padding: 22px 18px; border-left: 1px solid var(--line-on-dark); min-width: 0; }
+  .compare3 .col:first-child { border-left: none; }
+  .compare3 .col.win { background: var(--accent-soft-dark); }
+  .compare3 h4 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); margin: 0 0 14px; }
+  .compare3 .col.win h4 { color: #ffffff; }
+  .compare3 p.def { font-family: var(--font-display); font-size: 15px; color: var(--ink-on-dark); margin: 0; line-height: 1.5; }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; margin-top: 40px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .slide.dark .step { border-top: 1px solid var(--line-on-dark); }
+  .step:last-child { border-bottom: 1px solid var(--line); }
+  .slide.dark .step:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .step .n { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent); }
+  .step .t { font-size: 16px; padding-top: 2px; }
+
+  .qr-box {
+    margin-top: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px dashed var(--line);
+    padding: 14px 20px;
+  }
+  .qr-box .sq { width: 46px; height: 46px; border: 1px solid var(--line); position: relative; flex: none; }
+  .qr-box .sq::before, .qr-box .sq::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--muted); }
+  .qr-box .sq::before { top: 4px; left: 4px; }
+  .qr-box .sq::after { bottom: 4px; right: 4px; }
+  .qr-box span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .qr-box img { width: 92px; height: 92px; flex: none; background: #fff; padding: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
+  .qr-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .qr-row .note { margin-top: 0; flex: 1 1 320px; min-width: 0; }
+  .qr-row .qr-box { margin-top: 0; flex: none; }
+
+  /* was/became */
+  .shift { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; margin-top: 44px; }
+  .shift .box { min-width: 0; padding: 26px; border: 1px solid var(--line); }
+  .shift .box.was { color: var(--muted); }
+  .shift .box.now { border-color: var(--accent); background: var(--accent-soft); }
+  .shift h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 12px; color: inherit; }
+  .shift .box.now h4 { color: var(--accent); }
+  .shift .box p { font-family: var(--font-display); font-size: 17px; margin: 0; color: inherit; max-width: none; }
+  .shift .arrow { font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--muted); }
+
+  .note {
+    margin-top: 30px;
+    padding: 16px 20px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--ink);
+    max-width: 62ch;
+  }
+  .slide.dark .note { background: var(--accent-soft-dark); color: var(--ink-on-dark); }
+
+  /* dedicated homework checklist slide */
+  .homework { display: flex; flex-direction: column; gap: 18px; margin-top: 40px; max-width: 640px; }
+  .hw-item { display: grid; grid-template-columns: 22px 1fr; gap: 14px; }
+  .hw-item .box { width: 16px; height: 16px; border: 1px solid var(--accent); margin-top: 4px; flex: none; }
+  .hw-item .t { font-size: 16px; }
+  .hw-item .t b { display: block; margin-bottom: 4px; }
+  .hw-item .t small { color: var(--muted-on-dark); font-size: 13px; letter-spacing: 0.01em; }
+
+  .footline { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: space-between; padding: 0 clamp(24px, 9vw, 140px); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .slide:not(.dark) .footline { color: var(--muted); }
+
+  .giant-num {
+    position: absolute;
+    right: clamp(8px, 2vw, 40px);
+    bottom: clamp(14px, 2.4vw, 32px);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(38px, 5vw, 72px);
+    color: var(--accent-soft-dark);
+    line-height: 1;
+    z-index: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  .slide:not(.dark) .giant-num { color: rgba(0, 26, 255, 0.18); }
+  .slide-inner { position: relative; z-index: 1; }
+
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    html, body { height: auto; overflow: visible; background: var(--bg-dark); }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .nav, .counter, .brand { display: none !important; }
+    .slide { min-height: 7.5in; height: 7.5in; scroll-snap-align: none; break-after: page; page-break-after: always; overflow: hidden; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+  }
+  @media screen and (max-width: 600px) {
+    .qr-box { max-width: 100%; padding-inline: 12px; gap: 10px; }
+    .qr-box span { min-width: 0; overflow-wrap: anywhere; }
+  }
+</style>
+
+<div class="brand">Цифровая команда компании</div>
+<div class="counter"><span id="counterNow">01</span> / 23</div>
+<nav class="nav" id="nav" aria-label="Навигация по слайдам"></nav>
+
+<main class="deck" id="deck">
+
+  <!-- 1 - Титул -->
+  <section class="slide dark" id="s1">
+    <div class="giant-num">01</div>
+    <div class="slide-inner">
+      <div class="eyebrow">Цифровая команда компании · Корпоративный курс</div>
+      <h1>Встреча 1.<br>Настройка Claude<br>и онбординг</h1>
+      <div class="meta-row" style="margin-top:56px;">
+        <span>~30 минут</span>
+        <span>Блок 0-6</span>
+        <span>Hands-on внутри</span>
+        <span>Результат: установлен Claude Code, создан файл-инструкция</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 - Прежде чем начнём -->
+  <section class="slide dark" id="s2">
+    <div class="giant-num">02</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Открытие</h3>
+      <h2 style="margin-top:14px;">Прежде чем начнём - два честных момента</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">По деньгам - нужна платная подписка Claude, минимум базовый уровень, порядка 20 долларов в месяц</span></div>
+        <div class="step"><span class="n">2</span><span class="t">По времени - видео идёт около 30 минут, но реальное прохождение с установкой и настройкой займёт час-полтора</span></div>
+      </div>
+      <div class="note">За 6 встреч - путь от "у нас есть ИИ" до "на нас работает ИИ": в конце курса не чат-бот, а настоящий цифровой сотрудник с конкретной ролью в компании. Сегодня - фундамент, без него ничего из следующих встреч не заработает.</div>
+    </div>
+  </section>
+
+  <!-- 3 - Карта курса -->
+  <section class="slide soft" id="s3">
+    <div class="giant-num">03</div>
+    <div class="slide-inner">
+      <h3>Карта курса</h3>
+      <h2 style="margin-top:14px;">Шесть встреч, каждая опирается на предыдущую</h2>
+      <div class="course-list">
+        <div class="course-item active">
+          <span class="num">01</span>
+          <span class="name">Настройка Claude и онбординг</span>
+          <span class="tag">Сегодня</span>
+        </div>
+        <div class="course-item">
+          <span class="num">02</span>
+          <span class="name">База знаний компании</span>
+          <span class="tag">Встреча 2</span>
+        </div>
+        <div class="course-item">
+          <span class="num">03</span>
+          <span class="name">Автоматизация календаря, почты, Telegram</span>
+          <span class="tag">Встреча 3</span>
+        </div>
+        <div class="course-item">
+          <span class="num">04</span>
+          <span class="name">ИИ-исследователь</span>
+          <span class="tag">Встреча 4</span>
+        </div>
+        <div class="course-item">
+          <span class="num">05</span>
+          <span class="name">Цифровая команда</span>
+          <span class="tag">Встреча 5</span>
+        </div>
+        <div class="course-item">
+          <span class="num">06</span>
+          <span class="name">Разбор и ответы</span>
+          <span class="tag">Встреча 6</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 - Карта пути -->
+  <section class="slide dark" id="s4">
+    <div class="giant-num">04</div>
+    <div class="slide-inner">
+      <h3>Блок 1 · Ориентир на курс</h3>
+      <h2 style="margin-top:14px;">Карта пути - ты здесь</h2>
+      <div class="radial">
+        <svg viewBox="0 0 600 480" aria-hidden="true">
+          <circle cx="300" cy="240" r="130" fill="none" stroke="#333333" stroke-width="1.5" stroke-dasharray="2 6" />
+        </svg>
+        <div class="rnode now" style="left:50%; top:16.7%;">
+          <span class="circle">1</span>
+          <span class="rt">Ты здесь</span>
+          <span class="ro">Мозг + Правила</span>
+        </div>
+        <div class="rnode" style="left:73.1%; top:33.3%;">
+          <span class="circle">2</span>
+          <span class="rt">Встреча 2</span>
+          <span class="ro">Память</span>
+        </div>
+        <div class="rnode" style="left:73.1%; top:66.7%;">
+          <span class="circle">3</span>
+          <span class="rt">Встреча 3</span>
+          <span class="ro">Руки + Экран</span>
+        </div>
+        <div class="rnode" style="left:50%; top:83.3%;">
+          <span class="circle">4</span>
+          <span class="rt">Встреча 4</span>
+          <span class="ro">Ресерч</span>
+        </div>
+        <div class="rnode" style="left:26.9%; top:66.7%;">
+          <span class="circle">5</span>
+          <span class="rt">Встреча 5</span>
+          <span class="ro">Команда</span>
+        </div>
+        <div class="rnode" style="left:26.9%; top:33.3%;">
+          <span class="circle">6</span>
+          <span class="rt">Встреча 6</span>
+          <span class="ro">Итоги</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 - 5 слоёв личной ОС -->
+  <section class="slide dark" id="s5">
+    <div class="giant-num">05</div>
+    <div class="slide-inner">
+      <h3>Опорная модель курса</h3>
+      <h2 style="margin-top:10px;">Пять слоёв личной ОС</h2>
+      <div class="layers-grid">
+        <div class="layer-item today">
+          <span class="rn">I</span>
+          <div class="body"><h4>Мозг</h4><p>Модель, которая думает: Claude Code на компьютере.</p></div>
+          <span class="when">Встреча 1</span>
+        </div>
+        <div class="layer-item">
+          <span class="rn">II</span>
+          <div class="body"><h4>Память</h4><p>База знаний компании - всё, что она знает, снаружи головы.</p></div>
+          <span class="when">Встреча 2</span>
+        </div>
+        <div class="layer-item today">
+          <span class="rn">III</span>
+          <div class="body"><h4>Правила</h4><p>Файл-инструкция: кто сотрудник, продукт, регламенты, тон.</p></div>
+          <span class="when">Встреча 1-2</span>
+        </div>
+        <div class="layer-item">
+          <span class="rn">IV</span>
+          <div class="body"><h4>Руки</h4><p>Подключения к почте, мессенджерам, задачам, документам.</p></div>
+          <span class="when">Встреча 3</span>
+        </div>
+        <div class="layer-item">
+          <span class="rn">V</span>
+          <div class="body"><h4>Экран</h4><p>Дашборд, куда агент сам стягивает важное из всех каналов.</p></div>
+          <span class="when">Встреча 3</span>
+        </div>
+      </div>
+      <div class="note" style="margin-top:18px; padding:12px 18px;">Слои собираются на встречах 1-3. Встречи 4-6 не добавляют новых - усиливают эти пять и собирают из них команду.</div>
+    </div>
+  </section>
+
+  <!-- 6 - 5 слоёв - что уже закрыто -->
+  <section class="slide dark" id="s6">
+    <div class="giant-num">06</div>
+    <div class="slide-inner">
+      <h3>Блок 1 · Трекер слоёв</h3>
+      <h2 style="margin-top:14px;">5 слоёв - что уже закрыто</h2>
+      <div class="layer-tracker" style="max-width:560px; margin-top:44px;">
+        <div class="layer-row on"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Сегодня</span></div>
+        <div class="layer-row"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Впереди</span></div>
+        <div class="layer-row on"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Сегодня</span></div>
+        <div class="layer-row"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Впереди</span></div>
+        <div class="layer-row"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Впереди</span></div>
+      </div>
+      <div class="note">Вот что мы закрываем сегодня - Мозг и Правила. Остальные три слоя появятся на следующих встречах, один за другим.</div>
+    </div>
+  </section>
+
+  <!-- 7 - Словарь простыми словами -->
+  <section class="slide soft" id="s7">
+    <div class="giant-num">07</div>
+    <div class="slide-inner">
+      <h3>Словарь простыми словами</h3>
+      <h2 style="margin-top:14px;">Четыре слова на сегодня</h2>
+      <div class="cards">
+        <div class="card"><div class="term">Claude Code</div><div class="def">Программа AI-помощник, которую сейчас поставим на компьютер.</div></div>
+        <div class="card"><div class="term">Скилл</div><div class="def">Готовый промпт, который можно отправить файлом Claude и получить готовую инструкцию для регулярных действий.</div></div>
+        <div class="card"><div class="term">Файл-инструкция ("Правила")</div><div class="def">Анкета, которая рассказывает помощнику, кто ты и как с тобой общаться.</div></div>
+        <div class="card"><div class="term">Daily-log</div><div class="def">Ежедневный короткий опрос от Claude о твоём дне, 5 минут.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 - Как работает ИИ -->
+  <section class="slide dark" id="s8">
+    <div class="giant-num">08</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Как устроен ИИ на пальцах</h3>
+      <h2 style="margin-top:14px;">Очень мощное предсказание следующего слова</h2>
+      <p class="lede" style="margin-top:20px;">Не понимание, не сознание - статистика на огромном объёме текста.</p>
+      <div class="note" style="margin-top:34px; max-width:560px;">
+        "Столица Франции это" → <b>Париж</b> (97%)
+      </div>
+      <p style="margin-top:26px; font-weight:600; color:var(--ink-on-dark); font-family:var(--font-display);">Лучше вход = лучше выход.</p>
+    </div>
+  </section>
+
+  
+
+  <!-- Почему Claude - модели -->
+  <section class="slide soft" id="s9">
+    <div class="giant-num">09</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Выбор инструмента</h3>
+      <h2 style="margin-top:14px;">Модели разные, и это нормально</h2>
+      <div class="steps">
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">GPT</span><span class="t">Самый универсальный, силён в текстах и картинках, огромная экосистема</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">Gemini</span><span class="t">Хорош в работе с длинными документами и видео, живёт в Google-среде</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">DeepSeek</span><span class="t">Дешёвый, силён в логике и математике, открытый</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">Claude</span><span class="t">Лучше всех работает с кодом и файлами на твоём компьютере</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Правильный ответ - не "одна лучше всех", а "у каждой своя сильная сторона". Все они нормальные рабочие инструменты.</div>
+    </div>
+  </section>
+
+  <!-- Почему Claude - жанр инструмента -->
+  <section class="slide dark" id="s10">
+    <div class="giant-num">10</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Выбор инструмента</h3>
+      <h2 style="margin-top:14px;">Почему для этого курса - Claude Code</h2>
+      <p class="lede" style="margin-top:22px;">Нам нужен не чат, а работник за твоим компьютером</p>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Создаёт и правит файлы в твоей папке</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Помнит правила между сессиями</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Подключается к почте, календарю, мессенджеру</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Работает по расписанию, пока ты занят</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Разные модели - это не выбор лагеря, а набор инструментов. Твоя подписка на другую модель ещё пригодится: ближе к концу курса вторая модель работает как независимая проверка.</div>
+    </div>
+  </section>
+
+  <!-- Бонус - Hermes -->
+  <section class="slide soft" id="s11">
+    <div class="giant-num">11</div>
+    <div class="slide-inner">
+      <h3>Бонус · Дополнительное занятие 7</h3>
+      <h2 style="margin-top:14px;">Hermes: все модели в одном Telegram-боте</h2>
+      <p class="lede" style="margin-top:22px;">Запросы к Claude и другим моделям прямо из Telegram, с доступом к твоим файлам на сервере</p>
+      <div class="steps">
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">Claude</span><span class="t">Анализ, тексты, презентации</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">GPT</span><span class="t">Генерация изображений, вместе с Midjourney</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">ElevenLabs</span><span class="t">Голосовые ответы</span></div>
+        <div class="step" style="grid-template-columns:120px 1fr;"><span class="n">Z.ai</span><span class="t">Тексты для живых людей</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Как установить Hermes себе - разберём на дополнительном 7-м занятии.</div>
+    </div>
+  </section>
+
+  <!-- 9 - Контекстное окно -->
+  <section class="slide dark" id="s12">
+    <div class="giant-num">12</div>
+    <div class="slide-inner">
+      <h3>Почему ИИ "забывает"</h3>
+      <h2 style="margin-top:14px;">Контекстное окно</h2>
+      <div class="steps" style="max-width:640px;">
+        <div class="step"><span class="n">-</span><span class="t">Всё, что ИИ "видит" за раз - контекстное окно, примерно 100-200 тысяч слов</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Когда сессия заканчивается - всё пропадает</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Знает только то, что происходило в интернете до определённой даты</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Может путать факты - это называется галлюцинация</span></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 10 - HANDS-ON Установка -->
+  <section class="slide soft" id="s13">
+    <div class="giant-num">13</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Установка Claude Code</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Скачать Claude Code (desktop-версия)</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Создать отдельную папку под этот курс - ничего больше в ней не хранить</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Открыть Claude Code именно в этой папке</span></div>
+        <div class="step"><span class="n">4</span><span class="t">Дать разрешение на работу с этой папкой</span></div>
+      </div>
+      <div class="qr-box"><img src="data:image/gif;base64,R0lGODdhlACUAIAAAP///wAAACwAAAAAlACUAAAC/oSPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGIVAWWzKbzCYVAnYwmYmpdYLdYEvdLfXyrzCuXDAZ702rxWVs+jOHst6g+d+QTWcPejNc10ldBiBYgFSWn6BfXuIRh+CEpQcnn2DAFGPaIuAh5Yckh6gaqh3lIqPnp2RmJOglbKXtpmskIsOrK+moLomqXS5voy6or/LS5eUyqAbylHEq7x4xJPbzxLLhrYXmdzGuM25yhXV08i468va69PI7tbB1MTlE/YQ6vPjoPHe5xL12rdvoG/urHLmAEhcQGfjMYy9bDg/ukSaQXrxzC/nMQBb5L0/Ajp3VrLvrjVmgjm5DiwKGk6BBjxVMm8bDsxLFkzJMkLe60WepnzkEZD4k0SgeoAob/QjBFeSza0kAde3Yr6rOX0GlcAyG9OlNj2K8E1XmjStYeVrBUXVp9665pXJxt16asO3IuXIRS9+J9uvCv3sF85arEq1NwX8I1Fx+ui6SOY5BJTEg2TLlyYplbeWp2uhJzGyNna+YLGzVrUxqlO7tuCHhyVRitj7acfZtf4xu1c/umOVJr38gZTyfEJXLo1LEryBnn2HpiUhzOH0PvOvrt8BnVTXOOzjltxOPe3V7fvVwwu83mrT+2/fK2ertalZfNW1Bv8vm4/gGGl//eb9oBOB8KfwTVG12eIYicgOwFx6BZ7rkFW4MK9tfBgcAleF9qG1p4n4HBVChheetFCOGFrGEnXXrwdQiicbSx+J+LAl5mo4ovgMcTh+edCBWIIpaYnY/5jShabCjat19md/0EBI4DXiilWuj1ICWPSj25nQ5Z0uiVavF5WVxoY9aCH2oTbgkTieRhyOR0BLI5nptxpqefnFSiRZSaTnaXJpxrVnnCl34Kithqos34Z5mHttWlXxg+eCeadpo5paSMFukoopApGiRzd/yVSmHANTmpni0ollSeOcIoqqU7ktqqqbeYCJiS8iSKp61kaRhYrMKBeiuQsEKJ/k+Nso565aVEVlpqe0TqFGm0KR5bba3SVqVrsdn2SuGc36JZabc3SQoohy9C62CfyOr44bTavkbsi9Qm2am6Nxbk5pDvhoiiePACfKa94wEr269guuYqwaA5qbC8Z/7YsIcZYhoxt77u2+PClAq5qKpaohqpxTAx5qnFJs/JrmX81ivuvM6+uSnKM1s7c8sl2JdujCDv2bGwO/xYMsYiI+kD0cQS+irCQx/ZLMudkjyE0hMb3TTSFxcoM8zg/lsxfT6x+vW469qqL7Pq4ew1uWhvXPDBtJbd9tlXpv1wqlk/+/bd+b6s9rBXb5tw2y3mLXimPPedMuCIi6m44zYv5Qn31gxXniumkHYdeMyD6+120HQO3KbnkQsNdKBMO1x66kWjfuxzWq+86+V+x5o532G6jCvjVoL++qe82w62XblrzOvOaxbuEeSoOu1f71HHTXpQv+uc+OHj0r5ssDS7S/Xn/SaLu7KtY7v03+Wv/33nbGVs7UN4m2u98yF/LT92Aj/+/tG6cxou8RVKbAL8nKGuhbeTzU1TpgveyOqWDf4wD32vMtjA6Bcv4THQdaqyoMMwWCyybZCC3fMg9j6DwhSqcIUsbKELXwjDGMpwhjSsoQ1viMMc6nCHPOyhD38IxCC+sAAAOw==" alt="QR-код на скачивание Claude Code"><span>Отсканируй, чтобы<br>скачать Claude Code</span></div>
+    </div>
+  </section>
+
+  <!-- Страховка перед экспериментами -->
+  <section class="slide dark" id="s14">
+    <div class="giant-num">14</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Страховка</h3>
+      <h2 style="margin-top:14px;">На случай "я всё сломал"</h2>
+      <p class="lede" style="margin-top:22px;">Копия рабочих данных - раз в месяц, тридцать секунд</p>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Открыть проводник, найти папку с рабочими данными</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Выделить её, Ctrl+C - и Ctrl+V в другом месте</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Копию класть НЕ на тот же диск: внешний диск, флешка или облачная папка</span></div>
+        <div class="step"><span class="n">4</span><span class="t">К названию копии дописать дату: "работа-2026-07-27"</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Не хочешь руками - скажи Claude Code: "сделай копию рабочей папки и добавь к названию сегодняшнюю дату". Внутри Claude Code есть и встроенный откат к предыдущему состоянию.</div>
+    </div>
+  </section>
+
+
+  <!-- 11 - FAQ -->
+  <section class="slide dark" id="s15">
+    <div class="giant-num">15</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Если что-то не работает</h3>
+      <h2 style="margin-top:14px;">Письменный FAQ этой встречи</h2>
+      <p style="margin-top:30px; font-size:15px; max-width:62ch;">Частые технические проблемы установки и типичные смысловые ошибки - уже разобраны и записаны.</p>
+      <div class="qr-row" style="margin-top:24px;">
+        <div class="note">Отсканируй, если Claude Code не устанавливается или ведёт себя не так, как ожидалось.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB/ElEQVR4nO1aWa4DMQiDqve/Mk/GOEOqV6kHsDWdLfNlGbOkWfEDXr98FP5KMBPCOyJ5V5HQWhafK+tZMV/Cu/kIsJY4gaQCa/12VszXQSsnE0oiVfSzEdmsmK+DFWnZwsoocHSnAcfjjscBDIwBybhclJmvi6/qWxAEhfGUMHzJzHxtvsarALAErvQ4V/MlvB+rqpMOmSCXiZmvg5qEGOdcUcW3YLCfzJfA0Ms2q/l1xSrzp9zM10FLqaitE38FVXHN+rrAHihg85SV8mOcBfvXAiJNMch6tXTb2ZHx6ngUHr+KY2O47XpV4jNfB0NQMQwXWUoE/YX1JbxIV4IYNEIsIfol20j714WZecUoaYY5Up36SOvr1leAo9MvTllRRe/3/OuzHyoqq/NiB+HojZ9YXwtj6LmmOSol+Nr+deE1ubGor/H9RGGvOb7rrw32PcEgVIM9XXcfWLbf3/sd2QfNHhsfPQNjeWH/ukDlVJdg2vOg0ECgBmHW1zWPThZddHmOV/vpjA7N1+X3NdmQbkXLb/dSTWG+PuersZ1ePj+OZr9/oClEPNtnpxl6rtbX7V+xK3pupLERcv/4fb82RkxTSbDfZrlvfQk3E0WNdXXfvynzzdc/+9vARKKqiglO83WwxhCp3Y6Zt8rTPJ9Y2P8q+Q7Ho2AmhN+Y+AMhZSINNvfvLgAAAABJRU5ErkJggg==" alt="QR-код FAQ встречи 1"><span>Отсканируй, чтобы<br>открыть FAQ</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 - HANDS-ON Онбординг -->
+  <section class="slide soft" id="s16">
+    <div class="giant-num">16</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Онбординг - создаём слой "Правила"</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Установи скилл онбординга</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Запусти команду онбординга</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Отвечай честно - это станет памятью твоего ассистента</span></div>
+        <div class="step"><span class="n">4</span><span class="t">В конце появится файл-инструкция в папке</span></div>
+      </div>
+      <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACiElEQVR4nO1a23IsIQhsqP3/XyYFDY6pyoNzHo6S6GYnc+lKtAdoRMWw2HQViItcabqE+utIWBmowcwv/Nr8GBfjqXUZkW5FfoI9AFIHMX4g5l/U0y4j0v1IkWTT2bPkFoa8LXJIP7shhcZqCPN0Gu3IfvZAWp0kj/6V//bff1H8hM3W6W7vPylNKJ67jEjP0Xf89GG7+r7WZM7nwyzDTGmjoVDdLES3Ij+U9QqZ8Zsc10HIcJsR6XakRaIkTDYlPkya/AxBr53QzyZIGyy6dY4ZUqajQmk6oJ9tkJLTIJ8PJX9SJpqP7/zoRfw0N0AnMVw/FSpliQH1jPfeASn06PJvkhn8pjih8tIuI9KtSJk4pJJPoj4Uv9OIdDtSXMrp1VUOcYulNFkVRPb3swnSyrkna4w8iVzCIpna388u/o4RQ9NIM2xWli83fuq7eoiQVDIZPDKPp/Djxk9d5hPuzbXA8dQ/8jpXQeCHLh6n+5FWxfmQdaeQFhpUiiNu/FxsUnqecXRMMKvMhLpxwHtvokegtj/l+MFrEC03fuoyn8gsM+sgfkZGOZ8f9+3Gz6X2IV1T/ZPZPFuWPuH22sXjdDdSxsoR63Ol8ubzoqg53fk7XvBpVCKJeWcuJ1GepqwJ+997H6RV2IxaZyRLWafLNXg5o59t1jeNQkRHT3IHxwg5unr0dn1TmIZm4Y6n04RT1/4g/jby8ySd5eel8FNt2bb3U/vtr5PQ9EqbvKUUWSyCdBmR7kcKd9B9IzLnnOPRCf1sYp/ZOL3MSt0gFFff8W98gu79rGiWvcrNP/Ey/7T0+sg/x06GsfNGtvuRttxfhzn/dJafTYvWZUR6zv66XzEivciF1oWlLwpGXC+cW02nAAAAAElFTkSuQmCC" alt="QR-код онбординга"><span>Отсканируй, чтобы<br>открыть скилл онбординга</span></div>
+    </div>
+  </section>
+
+  <!-- 13 - Что создалось -->
+  <section class="slide dark" id="s17">
+    <div class="giant-num">17</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Что создалось</h3>
+      <h2 style="margin-top:14px;">В папке появилось несколько файлов</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t"><b style="color:#ffffff;">Файл-инструкция (Правила)</b> - кто ты, как общаться, какая роль</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Файл целей - что ты хочешь получить от системы</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Опционально: файл "личности" ассистента - тон общения</span></div>
+      </div>
+      <div class="note">Проверка: новая сессия верно отвечает на "какая у меня роль".</div>
+    </div>
+  </section>
+
+  <!-- 14 - Скилл -->
+  <section class="slide dark" id="s18">
+    <div class="giant-num">18</div>
+    <div class="slide-inner">
+      <h3>Блок 5 · Скилл</h3>
+      <h2 style="margin-top:14px;">Три уровня инструкции - не одно и то же</h2>
+      <div class="compare3">
+        <div class="col">
+          <h4>Обычный запрос</h4>
+          <p class="def">Разовая инструкция: написал, получил ответ, забыл.</p>
+        </div>
+        <div class="col win">
+          <h4>Файл-инструкция</h4>
+          <p class="def">Подгружается автоматически каждый раз в этой папке - постоянный фон.</p>
+        </div>
+        <div class="col">
+          <h4>Скилл</h4>
+          <p class="def">Переносимая последовательность действий под задачу. Настроил один раз - дальше вызываешь командой.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 - Что уже изменилось за этот час -->
+  <section class="slide soft" id="s19">
+    <div class="giant-num">19</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Итоги встречи</h3>
+      <h2 style="margin-top:14px;">Что изменилось за этот час</h2>
+      <div class="shift">
+        <div class="box was">
+          <h4>Было</h4>
+          <p>ИИ, который не помнит тебя и ничего не умеет вне окна чата.</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="box now">
+          <h4>Стало</h4>
+          <p>Ассистент с "Правилами" о тебе - помнит твою роль между сессиями.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 - 5 слоёв закрыто по итогам + карта пути -->
+  <section class="slide dark" id="s20">
+    <div class="giant-num">20</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Итоги встречи</h3>
+      <h2 style="margin-top:14px;">5 слоёв - факт</h2>
+      <div class="layer-tracker" style="max-width:560px;">
+        <div class="layer-row done"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Готово</span></div>
+        <div class="layer-row"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Впереди</span></div>
+        <div class="layer-row done"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Готово</span></div>
+        <div class="layer-row"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Впереди</span></div>
+        <div class="layer-row"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Впереди</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 - Домашнее задание -->
+  <section class="slide dark" id="s21">
+    <div class="giant-num">21</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Домашнее задание</h3>
+      <h2 style="margin-top:14px;">Без него следующая встреча будет менее полезной</h2>
+      <div style="display:flex; gap:32px; align-items:flex-start; flex-wrap:wrap; margin-top:40px;">
+        <div class="homework" style="margin-top:0; flex:1 1 380px;">
+          <div class="hw-item"><span class="box"></span><span class="t"><b>Сегодня: доведи установку и онбординг до конца</b><small>Проверка - новая сессия отвечает верно на "какая у меня роль"</small></span></div>
+          <div class="hw-item"><span class="box"></span><span class="t"><b>Каждый день, 5 минут: скилл daily-log</b><small>Проверка - в папке новый файл после каждого запуска</small></span></div>
+        </div>
+        <div style="flex:none; max-width:280px;">
+          <div class="qr-box" style="margin-top:0;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACiElEQVR4nO1bXXPEIAhkmfv/f5kOuxjTt+RelFauXoxhbpQsH4JF2EPyp4x2OJ+QP+L675wWA6DBLpuxE3m9nkaXFflSzg8laWbIv4CaSNeobpcV+XJ5Gii1sCFNgTJv5lPrsiLfiDOk8SlGtth0ni04AdOnlHy03ea5v76H+glMttRwGKTuFr1W5MvliXGD0GdqOqT86+fpTTg/v3S6DOcthJpPu6zIl3J+SoC4NREhWsYUFm1W5HtwxozsU4yp6OmbOIyN5rk5J4RCup7gHa5+aT7y6cHnC38UEqSkGJY+iRAtDx+tEOLr46X7big7ijxpShOacvZdVuRLOY1ZjwHCtJbceSqYrxSJnXyIvY7nQUQKlHLyHC2BnnzIO8lDgfuImAqVHITcUxuN89WcobxS2smgJxdSb/bTUqbL59mFE7XBHBtLOvekcbUTf9qrfDJkIWUuFSIxJVJgjWM/7RWSg/shevqMluSMUspXKjQ20KMu8WfQ4dAbJSVY05TWoGkHdfZH38afpuGq1M3yXBeE+HJOyI+TZDPLaN4Fauvn2SQfgpmDr80lw9DRQz3tsiJfzxlX2D7NKAkVkNqJP59SVE1T1lI4HXouXQ892eC99+DEdZIhwVgSpUmtzbwd+2lPCaOqcRXgZFHvVTkc+2kv5IlC4fX9e9gqb79cj7r490FVKxY4q9oxvb11WZFvUN+cgf0tA1Knl6KE3mVFvsv5OtS5ELn3C6t24k/77nwdZgCvy9zT2+r37h05wa+Z/xxFJJz80hfyBAVX5Tgdqr0fBPVvfvN/coai+Mp3KhnKDCgFG0qIbDDPJv4I1R8HFHWsgXK8svfRZkW+lBPn/2X+0Nv0P8f5A3FhR1XhoIF/AAAAAElFTkSuQmCC" alt="QR-код скилла daily-log"></div>
+          <div class="note" style="margin-top:14px;">QR на скилл daily-log - установи сейчас, чтобы не забыть.</div>
+        </div>
+      </div>
+      <div class="note">Это уже можно показать коллеге: открой файл-инструкцию и дай почитать.</div>
+    </div>
+  </section>
+
+  <!-- 18 - Веб-трекер прогресса -->
+  <section class="slide soft" id="s22">
+    <div class="giant-num">22</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Инструмент</h3>
+      <h2 style="margin-top:14px;">Веб-трекер прогресса</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Отмечай пройденную домашку по каждой встрече - карта пути, 5 слоёв, чек-листы, всё в одном месте</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Данные хранятся только в этом браузере (localStorage) - никуда не отправляются</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Открыл на другом устройстве - начинай заново там, синхронизации нет</span></div>
+      </div>
+      <div class="note">Сохрани обе ссылки сейчас - на следующих встречах будет только короткое напоминание и QR на этом же слайде.</div>
+      <div class="qr-row" style="margin-top:34px;">
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACKUlEQVR4nO1a0W7kMAgE1P//ZaqZASfddnV9OMWczmQVOxse0BjDgONpv5D4jZIdrZaDxJJsB8t64pWYrjd58Gr5aKQcg7sAc9yvN8e/ltBz3J2DWToHPVxvjn/d/asFYGmo2ZKD1xskHFeaX8HrJ6038t/4V2ruiFvwr0Q0Y0DL2dbH1vyY365WmWp9PK71sXzIsBEV5js/5nTrY4eWO3/NIDCF3DPlYOs3xK/EBMGK7IvRS9xCmTLnWh+Pa1llwiRgxexXpE++PfHrEpIHgzetf7gp+WvaP3a1Yw+fcAR6koimE0LP4W74d6r1sSs/erF6hCwiJAgR8I9/fc+P1l4FhHB/IRRTVzv2aKW2JGshwVZP5BmHT7zgRXdCrMKGFHqr3taeHL3aT2ulKkUxe9zIvRjre0cOtn4DvzeGe0LUfuXwtQuxwdZv0EruyMqKivTi+ECPt8nW/1n+fj/HBZgSpfxKPZ1qUky1PjbxVZNvqdi+k1dhNtb6eFzL6kTItAvrcKiaYpic+vEH/uWCTTtS/HVxMIxTVzse17JuT1ghtHyquD2fp1of2/qriRvCFs87VD92u3Wu9bGzf5+3kvHqibEHNtX62Hm+bXKpBVh1qOFqU62PjXzCdJzWrcNu3x/+9fZ826qGrPxYDOzkxzdemOpR9FFkfVLBymjq7oid59vOtMj8yFHT873JF2lEjEUki8eKYPczkKmrHY9r+fkec/gKxT+t9QlyAyABEY6e3AAAAABJRU5ErkJggg==" alt="QR-код веб-трекера прогресса"><span>Отсканируй, чтобы<br>открыть трекер прогресса</span></div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACFUlEQVR4nO1a0Y7DMAgLqP//y5ywIdep3W0PU8J0sE1NVx4sDxwgExtvmL7jNNorrZmYZhlgho9hYWZ2emLNV9oRTA3BrRMm/hawlU+arzNfzgjYEVA1xO/4XTxpvtLOTAgIEs9FRtat13P7N/FFS5YQU56R9dHrHr4My8zEWIIwq41et+6PdnmlS1X0utxLTlkniKrB94OEVUWvy72ESSikJ3ZG0BUqhmtV9Lqn/hLQxLhy5qZ8cV0XvW7xEhsiKFEjOxlqEWhSHP1r+7yXUfY9ujzSeD3V+bXRr/YyJypLCZRhoCrkS7ofutT0w6BeVP9Uerzq/9qv7eP1l3GVV9ReOaXApSp6Xe515PYYlgovxqzko6rodYeXpEqBqDnG4fdM18Lo13sZtkMDY6AuhR8KBsoKo9+gX8ZFCNecr855a+vXo37NzseHX4wuBNxvlV/119YdXoKFF/OY2s9WcqDmb/266YfEc5EBRv0yhFfr163eI6hyf6RB/Jmf3T9eslaQeBR3lvgxCUOk1VaTPfOvkVOv8/zLDT1SWfS6c74q58EqT9a4C9RFr8u9jqlaBhmLhjsa8azNqqLXnefbEmMKJmTWFZtw6Recbw9yhBz0LUDKo9edXhYlPiTLb/BnCsTdF6Df4CWPI53oILvf/uN822ZmxuFH949XvlKnopHMk495/NHnj/fn29+tJs+tvdLWM/ED128ZHWjlGI8AAAAASUVORK5CYII=" alt="QR-код словаря терминов"><span>Отсканируй, чтобы<br>открыть словарь</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 - Анонс 2 встречи -->
+  <section class="slide dark" id="s23">
+    <div class="giant-num">23</div>
+    <div class="slide-inner">
+      <h3>Дальше</h3>
+      <h2 style="margin-top:14px;">Встреча 2 · База знаний компании</h2>
+      <p class="lede" style="margin-top:20px;">Превратим твои знания, регламенты и наработки компании в живую базу, с которой ассистент реально работает, и достроим файл-инструкцию продуктом компании.</p>
+    </div>
+    <div class="footline"><span>Цифровая команда компании</span><span>Встреча 1 из 6</span></div>
+  </section>
+
+</main>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var nav = document.getElementById('nav');
+    var counter = document.getElementById('counterNow');
+
+    slides.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      if (i === 0) b.classList.add('active');
+      b.addEventListener('click', function () {
+        s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      nav.appendChild(b);
+    });
+
+    var dots = Array.prototype.slice.call(nav.children);
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.55) {
+          var idx = slides.indexOf(entry.target);
+          dots.forEach(function (d) { d.classList.remove('active'); });
+          dots[idx].classList.add('active');
+          counter.textContent = String(idx + 1).padStart(2, '0');
+        }
+      });
+    }, { threshold: [0.55] });
+
+    slides.forEach(function (s) { io.observe(s); });
+
+    document.addEventListener('keydown', function (e) {
+      var activeIdx = dots.findIndex(function (d) { return d.classList.contains('active'); });
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        var next = slides[Math.min(activeIdx + 1, slides.length - 1)];
+        next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        var prev = slides[Math.max(activeIdx - 1, 0)];
+        prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  })();
+</script>

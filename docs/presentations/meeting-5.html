@@ -1,0 +1,969 @@
+<meta charset="UTF-8" />
+<title>Встреча 5 · Цифровая команда</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f5f4f2;
+    --bg-dark: #121212;
+    --bg-dark-soft: #1a1a1a;
+    --ink: #1c1c1c;
+    --ink-on-dark: #ffffff;
+    --muted: #6f6f6f;
+    --muted-on-dark: #9a9a9a;
+    --line: #d9d9d9;
+    --line-on-dark: #333333;
+    --accent: #3d55a8;
+    --accent-soft: #e9ebff;
+    --accent-soft-dark: #1f2450;
+    --font-display: "Century Gothic", "Avenir Next", "Segoe UI Semibold", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+
+  body {
+    font-family: var(--font-display);
+    color: var(--ink);
+    height: 100vh;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  ::selection { background: var(--accent); color: #fff; }
+
+  .deck { position: relative; }
+
+  .slide {
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px) clamp(24px, 9vw, 140px);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .slide.dark {
+    background: var(--bg-dark);
+    color: var(--ink-on-dark);
+  }
+
+  .slide.soft { background: var(--bg-soft); }
+
+  .slide-inner {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 22px;
+  }
+
+  .slide.dark .eyebrow, .slide.soft .eyebrow { color: var(--accent); }
+
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+
+  h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.05; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.12; letter-spacing: -0.01em; }
+  h3 {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .slide.dark h3 { color: var(--muted-on-dark); }
+
+  p { font-family: var(--font-display); font-size: clamp(17px, 1.7vw, 21px); line-height: 1.55; color: var(--muted); max-width: 62ch; margin: 18px 0 0; }
+  .slide.dark p { color: #d6d6d3; }
+
+  .lede { font-family: var(--font-display); font-size: clamp(19px, 2.1vw, 25px); line-height: 1.5; color: var(--ink); max-width: 58ch; }
+  .slide.dark .lede { color: var(--ink-on-dark); }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin-top: 40px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-on-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-row span { display: inline-flex; align-items: center; gap: 8px; }
+  .meta-row span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* nav dots */
+  .nav {
+    position: fixed;
+    right: clamp(14px, 2.4vw, 34px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 40;
+  }
+  .nav button {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: background .2s, transform .2s, border-color .2s;
+  }
+  .nav button:hover { transform: scale(1.3); }
+  .nav button.active { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .counter {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    bottom: 20px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.55);
+    font-variant-numeric: tabular-nums;
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  .brand {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    top: 20px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  /* course map list */
+  .course-list { margin-top: 36px; display: flex; flex-direction: column; }
+  .course-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    align-items: baseline;
+    gap: 20px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .course-item:last-child { border-bottom: 1px solid var(--line); }
+  .course-item .num { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--muted); }
+  .course-item .name { font-size: 19px; font-weight: 600; }
+  .course-item .tag { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .course-item.active { color: var(--accent); }
+  .course-item.active .num, .course-item.active .tag { color: var(--accent); }
+
+  /* orientation split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); margin-top: 44px; }
+  @media (max-width: 560px) { .split { grid-template-columns: 1fr; } }
+
+  /* path stepper - visual step-by-step tracker */
+  .path-stepper { display: flex; align-items: flex-start; margin-top: 30px; }
+  .path-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; }
+  .path-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--line-on-dark);
+    z-index: 0;
+  }
+  .path-step.done:not(:last-child)::after { background: var(--accent); }
+  .path-step .circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--muted-on-dark);
+    z-index: 1;
+  }
+  .path-step.done .circle { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .path-step.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .path-step .lbl { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; white-space: nowrap; }
+  .path-step.now .lbl { color: var(--accent); font-weight: 600; }
+
+  /* radial compass map - slide 3 */
+  .radial { position: relative; width: 100%; max-width: min(560px, calc((100vh - 200px) / 0.8)); margin: 18px auto 0; aspect-ratio: 1 / 0.8; }
+  .radial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rnode {
+    position: absolute;
+    transform: translate(-50%, -22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 140px;
+  }
+  .rnode .circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--muted-on-dark);
+  }
+  .rnode.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .rnode .rt { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; }
+  .rnode.now .rt { color: var(--accent); font-weight: 700; }
+  .rnode.done .circle { border-color: var(--accent); color: var(--accent); background: var(--accent-soft-dark); }
+  .rnode.done .rt { color: var(--accent); }
+  .rnode .ro { font-size: 13px; font-weight: 700; text-align: center; }
+
+  .layer-tracker { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+  .layer-row {
+    display: grid;
+    grid-template-columns: 30px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-on-dark);
+    border-radius: 2px;
+  }
+  .layer-row .rn { font-family: var(--font-display); font-weight: 700; color: var(--muted-on-dark); }
+  .layer-row .lbl { font-size: 14px; font-weight: 600; }
+  .layer-row .st { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .layer-row.on { border-color: var(--accent); background: var(--accent-soft-dark); }
+  .layer-row.on .rn, .layer-row.on .st { color: var(--accent); }
+  .layer-row.done { border-color: var(--accent); }
+  .layer-row.done .rn { color: var(--accent); }
+  .layer-row.done .st { color: var(--accent); }
+
+  /* 5 layers roman */
+  .layers-grid { margin-top: 26px; display: flex; flex-direction: column; }
+  .layer-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 13px 0;
+    border-top: 1px solid var(--line-on-dark);
+  }
+  .layer-item:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .layer-item .rn { font-family: var(--font-display); font-weight: 700; font-size: 28px; color: var(--accent); line-height: 1; }
+  .layer-item .body h4 { margin: 0 0 3px; font-size: 17px; font-weight: 600; }
+  .layer-item .body p { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted-on-dark); max-width: 52ch; }
+  .layer-item .when { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); white-space: nowrap; }
+  .layer-item.today .when { color: var(--accent); }
+
+  /* glossary cards */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    border: 1px solid var(--line);
+    padding: 26px 26px 24px;
+    background: #fff;
+  }
+  .card .term { font-weight: 600; font-size: 17px; margin-bottom: 8px; }
+  .card .term::before { content: "-> "; color: var(--accent); }
+  .card .def { font-family: var(--font-display); font-size: 15px; color: var(--muted); line-height: 1.5; }
+
+  /* comparison - dark slide version (used on "скилл") */
+  .compare3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-on-dark); margin-top: 40px; }
+  .compare3 .col { padding: 22px 18px; border-left: 1px solid var(--line-on-dark); min-width: 0; }
+  .compare3 .col:first-child { border-left: none; }
+  .compare3 .col.win { background: var(--accent-soft-dark); }
+  .compare3 h4 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); margin: 0 0 14px; }
+  .compare3 .col.win h4 { color: #ffffff; }
+  .compare3 p.def { font-family: var(--font-display); font-size: 15px; color: var(--ink-on-dark); margin: 0; line-height: 1.5; }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; margin-top: 40px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .slide.dark .step { border-top: 1px solid var(--line-on-dark); }
+  .step:last-child { border-bottom: 1px solid var(--line); }
+  .slide.dark .step:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .step .n { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent); }
+  .step .t { font-size: 16px; padding-top: 2px; }
+
+  .qr-box {
+    margin-top: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px dashed var(--line);
+    padding: 14px 20px;
+  }
+  .qr-box .sq { width: 46px; height: 46px; border: 1px solid var(--line); position: relative; flex: none; }
+  .qr-box .sq::before, .qr-box .sq::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--muted); }
+  .qr-box .sq::before { top: 4px; left: 4px; }
+  .qr-box .sq::after { bottom: 4px; right: 4px; }
+  .qr-box span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .qr-box img { width: 92px; height: 92px; flex: none; background: #fff; padding: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
+  .qr-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .qr-row .note { margin-top: 0; flex: 1 1 320px; min-width: 0; }
+  .qr-row .qr-box { margin-top: 0; flex: none; }
+  .layers-split { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-top: 44px; }
+  .layers-left { flex: 1 1 400px; }
+  .layers-left .layer-tracker { margin-top: 0; }
+  .layers-right { flex: none; display: flex; flex-direction: column; gap: 16px; }
+  .layers-right .qr-box { margin-top: 0; }
+  .layers-right .note { margin-top: 0; max-width: 300px; }
+
+  /* was/became */
+  .shift { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; margin-top: 44px; }
+  .shift .box { min-width: 0; padding: 26px; border: 1px solid var(--line); }
+  .shift .box.was { color: var(--muted); }
+  .shift .box.now { border-color: var(--accent); background: var(--accent-soft); }
+  .shift h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 12px; color: inherit; }
+  .shift .box.now h4 { color: var(--accent); }
+  .shift .box p { font-family: var(--font-display); font-size: 17px; margin: 0; color: inherit; max-width: none; }
+  .shift .arrow { font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--muted); }
+
+  .note {
+    margin-top: 30px;
+    padding: 16px 20px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--ink);
+    max-width: 62ch;
+  }
+  .slide.dark .note { background: var(--accent-soft-dark); color: var(--ink-on-dark); }
+
+  /* dedicated homework checklist slide */
+  .homework { display: flex; flex-direction: column; gap: 18px; margin-top: 40px; max-width: 640px; }
+  .hw-item { display: grid; grid-template-columns: 22px 1fr; gap: 14px; }
+  .hw-item .box { width: 16px; height: 16px; border: 1px solid var(--accent); margin-top: 4px; flex: none; }
+  .hw-item .t { font-size: 16px; }
+  .hw-item .t b { display: block; margin-bottom: 4px; }
+  .hw-item .t small { color: var(--muted-on-dark); font-size: 13px; letter-spacing: 0.01em; }
+
+  .footline { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: space-between; padding: 0 clamp(24px, 9vw, 140px); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .slide:not(.dark) .footline { color: var(--muted); }
+
+  .giant-num {
+    position: absolute;
+    right: clamp(8px, 2vw, 40px);
+    bottom: clamp(14px, 2.4vw, 32px);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(38px, 5vw, 72px);
+    color: var(--accent-soft-dark);
+    line-height: 1;
+    z-index: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  .slide:not(.dark) .giant-num { color: rgba(0, 26, 255, 0.18); }
+  .slide-inner { position: relative; z-index: 1; }
+
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    html, body { height: auto; overflow: visible; background: var(--bg-dark); }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .nav, .counter, .brand { display: none !important; }
+    .slide { min-height: 7.5in; height: 7.5in; scroll-snap-align: none; break-after: page; page-break-after: always; overflow: hidden; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+  }
+
+  #s19 .slide-inner { position: relative; }
+  #s19 .sales-analyst-qr { margin-top: 24px; text-decoration: none; }
+  #s19 .sales-analyst-qr img { width: 128px; height: 128px; }
+  @media screen and (min-width: 930px), print {
+    #s19 .sales-analyst-qr { position: absolute; right: 0; bottom: -74px; margin: 0; }
+  }
+  #s8 .cos-review-qr { text-decoration: none; }
+  #s8 .cos-review-qr img { width: 144px; height: 144px; }
+  @media screen and (min-width: 1120px), print {
+    #s8 .qr-row { position: relative; font-size: 15px; }
+    #s8 .cos-review-qr { position: absolute; left: calc(62ch + 24px); bottom: 0; }
+  }
+  @media screen and (max-width: 600px) {
+    .qr-box { max-width: 100%; padding-inline: 12px; gap: 10px; }
+    .qr-box span { min-width: 0; overflow-wrap: anywhere; }
+  }
+</style>
+
+<div class="brand">Цифровая команда компании</div>
+<div class="counter"><span id="counterNow">01</span> / 27</div>
+<nav class="nav" id="nav" aria-label="Навигация по слайдам"></nav>
+
+<main class="deck" id="deck">
+
+  <!-- 1 - Титул -->
+  <section class="slide dark" id="s1">
+    <div class="giant-num">01</div>
+    <div class="slide-inner">
+      <div class="eyebrow">Цифровая команда компании · Корпоративный курс</div>
+      <h1>Встреча 5.<br>Цифровая команда</h1>
+      <div class="meta-row" style="margin-top:56px;">
+        <span>~50 минут</span>
+        <span>Блок 0-8</span>
+        <span>Hands-on внутри</span>
+        <span>Результат: второй цифровой сотрудник + контракт на автономность</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 - Карта пути -->
+  <section class="slide dark" id="s2">
+    <div class="giant-num">02</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Ориентир на курс</h3>
+      <h2 style="margin-top:14px;">Карта пути - ты здесь</h2>
+      <div class="radial">
+        <svg viewBox="0 0 600 480" aria-hidden="true">
+          <circle cx="300" cy="240" r="130" fill="none" stroke="#333333" stroke-width="1.5" stroke-dasharray="2 6" />
+        </svg>
+        <div class="rnode done" style="left:50%; top:16.7%;">
+          <span class="circle">1</span>
+          <span class="rt">Встреча 1</span>
+          <span class="ro">Мозг + Правила</span>
+        </div>
+        <div class="rnode done" style="left:73.1%; top:33.3%;">
+          <span class="circle">2</span>
+          <span class="rt">Встреча 2</span>
+          <span class="ro">Память</span>
+        </div>
+        <div class="rnode done" style="left:73.1%; top:66.7%;">
+          <span class="circle">3</span>
+          <span class="rt">Встреча 3</span>
+          <span class="ro">Руки + Экран</span>
+        </div>
+        <div class="rnode done" style="left:50%; top:83.3%;">
+          <span class="circle">4</span>
+          <span class="rt">Встреча 4</span>
+          <span class="ro">Ресерч</span>
+        </div>
+        <div class="rnode now" style="left:26.9%; top:66.7%;">
+          <span class="circle">5</span>
+          <span class="rt">Ты здесь</span>
+          <span class="ro">Команда</span>
+        </div>
+        <div class="rnode" style="left:26.9%; top:33.3%;">
+          <span class="circle">6</span>
+          <span class="rt">Встреча 6</span>
+          <span class="ro">Итоги</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 - 5 слоёв все закрашены -->
+  <section class="slide dark" id="s3">
+    <div class="giant-num">03</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Трекер слоёв</h3>
+      <h2 style="margin-top:14px;">5 слоёв - все закрашены</h2>
+      <div class="layers-split">
+        <div class="layers-left">
+          <div class="layer-tracker" style="max-width:560px;">
+            <div class="layer-row done"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Готово</span></div>
+            <div class="layer-row done"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Готово</span></div>
+            <div class="layer-row done"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Готово</span></div>
+            <div class="layer-row done"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Готово</span></div>
+            <div class="layer-row done"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Готово</span></div>
+          </div>
+          <div class="note">Сегодня собираем их вместе впервые.</div>
+        </div>
+        <div class="layers-right">
+          <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACKUlEQVR4nO1a0W7kMAgE1P//ZaqZASfddnV9OMWczmQVOxse0BjDgONpv5D4jZIdrZaDxJJsB8t64pWYrjd58Gr5aKQcg7sAc9yvN8e/ltBz3J2DWToHPVxvjn/d/asFYGmo2ZKD1xskHFeaX8HrJ6038t/4V2ruiFvwr0Q0Y0DL2dbH1vyY365WmWp9PK71sXzIsBEV5js/5nTrY4eWO3/NIDCF3DPlYOs3xK/EBMGK7IvRS9xCmTLnWh+Pa1llwiRgxexXpE++PfHrEpIHgzetf7gp+WvaP3a1Yw+fcAR6koimE0LP4W74d6r1sSs/erF6hCwiJAgR8I9/fc+P1l4FhHB/IRRTVzv2aKW2JGshwVZP5BmHT7zgRXdCrMKGFHqr3taeHL3aT2ulKkUxe9zIvRjre0cOtn4DvzeGe0LUfuXwtQuxwdZv0EruyMqKivTi+ECPt8nW/1n+fj/HBZgSpfxKPZ1qUky1PjbxVZNvqdi+k1dhNtb6eFzL6kTItAvrcKiaYpic+vEH/uWCTTtS/HVxMIxTVzse17JuT1ghtHyquD2fp1of2/qriRvCFs87VD92u3Wu9bGzf5+3kvHqibEHNtX62Hm+bXKpBVh1qOFqU62PjXzCdJzWrcNu3x/+9fZ826qGrPxYDOzkxzdemOpR9FFkfVLBymjq7oid59vOtMj8yFHT873JF2lEjEUki8eKYPczkKmrHY9r+fkec/gKxT+t9QlyAyABEY6e3AAAAABJRU5ErkJggg==" alt="QR-код веб-трекера прогресса"><span>Отсканируй, чтобы<br>открыть трекер прогресса</span></div>
+          <div class="note">Не забывай отмечать прогресс в веб-трекере курса.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 - Если отстал -->
+  <section class="slide dark" id="s4">
+    <div class="giant-num">04</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Если отстал</h3>
+      <h2 style="margin-top:14px;">Что доделать перед сегодняшней встречей</h2>
+      <div class="split" style="margin-top:40px;">
+        <div class="note" style="margin-top:0;"><b style="display:block; margin-bottom:6px;">Не кастомизировал researcher-агента со встречи 4?</b>Не блокирует сегодня, спокойно доделаешь позже.</div>
+        <div class="note" style="margin-top:0;"><b style="display:block; margin-bottom:6px;">Давно не заглядывал в daily-log?</b>Самое время наверстать - сегодня эти данные наконец пригодятся.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 - Словарь простыми словами -->
+  <section class="slide soft" id="s5">
+    <div class="giant-num">05</div>
+    <div class="slide-inner">
+      <h3>Словарь простыми словами</h3>
+      <h2 style="margin-top:14px;">Четыре слова на сегодня</h2>
+      <div class="cards">
+        <div class="card"><div class="term">Hook (хук)</div><div class="def">"Рефлекс" ассистента, который срабатывает гарантированно в нужный момент, в отличие от инструкции, которую можно забыть.</div></div>
+        <div class="card"><div class="term">Cron / Schedule Task</div><div class="def">Расписание, по которому что-то запускается само.</div></div>
+        <div class="card"><div class="term">Автономность</div><div class="def">Насколько ассистент действует сам, без твоего запроса каждый раз.</div></div>
+        <div class="card"><div class="term">Роль / Отчёт / Канал / Рабочий день</div><div class="def">Четыре части модели найма любого цифрового сотрудника.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 - Концепция цифровой сотрудник -->
+  <section class="slide dark" id="s6">
+    <div class="giant-num">06</div>
+    <div class="slide-inner">
+      <h3>Блок 1 · Концепция "цифровой сотрудник"</h3>
+      <h2 style="margin-top:14px;">Не набор фич, а сотрудник</h2>
+      <div class="shift" style="align-items:stretch;">
+        <div class="box was" style="display:flex; flex-direction:column; justify-content:center; color:var(--muted-on-dark);">
+          <h4>Было</h4>
+          <p>Память отдельно, знания отдельно, руки отдельно, ресерч отдельно.</p>
+        </div>
+        <div class="arrow" style="align-self:center; display:flex; align-items:center; justify-content:center;">→</div>
+        <div class="box now" style="display:flex; flex-direction:column; justify-content:center; background:var(--accent-soft-dark);">
+          <h4>Стало</h4>
+          <p>Всё это - один работающий цифровой сотрудник с ролью в компании.</p>
+        </div>
+      </div>
+      <p style="margin-top:34px; font-weight:600; color:var(--ink-on-dark); font-family:var(--font-display); max-width:62ch;">Сегодня превращаем отдельные способности в одного цифрового сотрудника - с ролью, отчётностью, каналом связи и рабочим днём, как у настоящего работника.</p>
+    </div>
+  </section>
+
+  <!-- 7 - Самодиагностика 5 уровней -->
+  <section class="slide soft" id="s7">
+    <div class="giant-num">07</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Самодиагностика</h3>
+      <h2 style="margin-top:14px;">5 уровней, 25 баллов</h2>
+      <div class="steps">
+        <div class="step"><span class="n">L1</span><span class="t">Знает тебя - файл-инструкция, цели, личность (до 5 баллов)</span></div>
+        <div class="step"><span class="n">L2</span><span class="t">Имеет источники - Telegram, почта, база знаний, браузер, календарь (до 5 баллов)</span></div>
+        <div class="step"><span class="n">L3</span><span class="t">Знает процедуры - скиллы (до 5 баллов)</span></div>
+        <div class="step"><span class="n">L4</span><span class="t">Проактивен - Schedule Task, хуки, субагенты (до 5 баллов)</span></div>
+        <div class="step"><span class="n">L5</span><span class="t">Доставляет результат - от песочницы до ежедневной публикации (до 5 баллов)</span></div>
+      </div>
+      <div class="qr-row" style="margin-top:32px;">
+        <div class="note">Даже автор этой методологии шёл к 25 баллам четыре месяца. Если у тебя сейчас 10 - это нормальная стартовая точка после четырёх встреч.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACEklEQVR4nO1aXW+EQAgEcv//L9MwfKxV73JPLk3hjFrlYTMOAwtlpS9MvnGi8UobJMo0CaaKg+zA08ObwSvtZXgQETGRMi74S5UZ6OHR4HXEC1gFYnbFvZ3zzeBVdmCOAiqOqzLfen2w/+al4BKTIcXArce62sWj+j1C0HnFpmXrTdfVy+NetLIgXX/p0nX18rgXr6hjz5AmYeDZxOONvQonslA0lEy5EJOZAvp+bdnhpVU2LMGqeAR+nVe/x0uNVazqeTHYFZmy/+of1y8Gx7TSYhjkzN51Xb087sVRpWrV81W5BoJ2dF297Nk/Mlhk52Mp5tiN3v+ytWGkSJK1I3KC4dT1a8vjXuy4UMhYqr1ZPhr9OqOqyIslYhGUbM+cel2/tuypV9XrVK/uV9KEA552Xb3s8FIQi2MvyUU39HT8RePV7+hPULQHnWlOrFWKjX6d4hHpMGsKswjMrMkmP173j4xZB0S/mhbBs8bRITu8OKouv/FttnfFTMdGvy78yq22w2Y7btewmKmNfp34BQqhUrXg86a0dyeiAuscHTvqCcUPu5/jFE1RXxhmjVe/o16FASHcuM5Xs7Dx6mXrfJuqQxE1mPNt+HU/3yaX/jW55fZfWzbV97Do3WQ3um4nP96jyilkIfspYxOPb+bbiola1q81WBt+vZ1v0/qnCScZSoqZby87TrH/nvrKeIV1ReIHkVXuOz+IUp4AAAAASUVORK5CYII=" alt="QR-код чек-листа самодиагностики"><span>Отсканируй, чтобы<br>открыть чек-лист</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 - Ранги самодиагностики -->
+  <section class="slide soft" id="s8">
+    <div class="giant-num">08</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Ранги</h3>
+      <h2 style="margin-top:14px;">Где ты сейчас по баллам</h2>
+      <div class="steps">
+        <div class="step" style="grid-template-columns:70px 1fr;"><span class="n" style="white-space:nowrap;">0-5</span><span class="t">Стажёр</span></div>
+        <div class="step" style="grid-template-columns:70px 1fr;"><span class="n" style="white-space:nowrap;">6-10</span><span class="t">Младший сотрудник</span></div>
+        <div class="step" style="grid-template-columns:70px 1fr;"><span class="n" style="white-space:nowrap;">11-15</span><span class="t">Сотрудник</span></div>
+        <div class="step" style="grid-template-columns:70px 1fr;"><span class="n" style="white-space:nowrap;">16-20</span><span class="t">Старший сотрудник</span></div>
+        <div class="step" style="grid-template-columns:70px 1fr;"><span class="n" style="white-space:nowrap;">21-25</span><span class="t">Правая рука</span></div>
+      </div>
+      <div class="note">Оцени честно, не для соревнования с кем-то, а чтобы видеть свой реальный прогресс.</div>
+      <div class="qr-row" style="margin-top:16px;">
+        <div class="note"><b style="display:block; margin-bottom:6px;">Не хочешь считать баллы вручную?</b>Установи скилл cos-review - он сам просканирует файлы и MCP-подключения и посчитает всё за тебя.</div>
+        <a class="qr-box cos-review-qr" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/cos-review.zip" target="_blank" rel="noopener noreferrer"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ4AAAEOCAIAAAD3027yAAAF+0lEQVR4nO3dSW7kOBRAQatR97+y+gBa+EHglOmItS27hgcmPkjquu/7B/jNf79+BSAVqKwqkEgFEqlAIhVIpAKJVCCRCiRSgUQqkEgFEqlAIhVIpAKJVCCRCiRSgUQqkEgFEqlAIhVIpALJv59Bruv62efdbWbP3/n5nHlfM8+8P8XTaX/2p1E33VlVIJEKJFKBRCqQSAXWTsCe5t2xXyYq7+Y5T+/mOeVr9k7tyu8zb3J1b/2/8Y5VBRKpQCIVSKQCiVRg9wRs1HRi1OTq3deM2hn1zqhpW/muvVOya+H/jXesKpBIBRKpQCIVSKQC503AVpo3URn15FEzqKfnk+ftmrsXzqD2sqpAIhVIpAKJVCCRCvztCdjKs4Gn3Ze18qaya9Bp0/NZVSCRCiRSgUQqkEgFzpuArZyNjJrnrDw7WX7Wu99w3m1mo5w/N7OqQCIVSKQCiVQgkQrsnoDtfQPgyp1R826nP3+32zVt0ngaqwokUoFEKpBIBRKpQHKdv/fmE28GO+1dh/PeO/l3WFUgkQokUoFEKpBIBdZOwObt6vmO+7Le/T7vfOKdY/e0rxnFqgKJVCCRCiRSgUQqsPsU5Lz50spb3EfNWPbeuzXvT3otPM+49+ykVQUSqUAiFUikAolUYPcpyJVTl727g0adTJy3d2ve1O7eOsNc+e9uVYFEKpBIBRKpQCIVWLsHbNSN8eefFpw3STv/tOD9gacpR7GqQCIVSKQCiVQgkQqctwdspXl7yVb+9HfftfemssseMPjLfACDRCqQSAUSqcB5e8Cezr+NauVPX3mb2dNpe9uent9lDxgcxwcwSKQCiVQgkQrsfhfk+dOt04y6rWverV8rd4W9e867JxdWFUikAolUIJEKJFKB3e+CnGfv7f2jvqs852nlmwJGvb/yHvTkvfNSqwokUoFEKpBIBRKpwO57wN5ZeZ5x1PTmO+6H33vD2DveBQnH8QEMEqlAIhVIpAK7T0F+6/6up0+8qWzl3Oy0f4t3rCqQSAUSqUAiFUikAue9C3Lv1GWU02ZZ75487/78a9qcyj1g8AF8AINEKpBIBRKpwHnvgly5T2ze3Vx7n1PsfavjO+Xvxz1g8AF8AINEKpBIBRKpwCfchD9qovJuWvLOuz1O826sGjUXmre7bJS9t5BZVSCRCiRSgUQqkEgF1k7ATtsZNeoM5qgJz2lvNlx5/9s97T7/lTvrrCqQSAUSqUAiFUikArtvwt874Vlp77sg3z2nWHnn2PnvVrCqQCIVSKQCiVQgkQp8wk34875r753to5w2BbqmvRlz7yS2sKpAIhVIpAKJVCCRCpx3D9i8OdVKe3dGvZsvrTxNeQ06JXoaqwokUoFEKpBIBRKpwCecgizP2Xs2cN6up/Ot3LN3uwcMvoMPYJBIBRKpQCIV+JY9YCufM+qdkuffA3baGdXz361gVYFEKpBIBRKpQCIVOG8CNsrKk5J7dyvNe/KoydW19Wawlf8TrCqQSAUSqUAiFUikAn/7XZCj7r1feb5y5X3157sHzfpGsapAIhVIpAKJVCCRCux+F+Re83ZPvftZ5bs+cXZ0bf07XMmqAolUIJEKSAXGsarA2lOQe/cdrdw9Ve4KG7Xf7N2T503k7q3TrZX3iT1ZVSCRCiRSgUQqkEgFdt8DNm8Pz6hZzby9Uiu/651R07biO3aFWVUgkQokUoFEKpBIBT7zXZBP8/YL7Z3RPc27P78Yde/9tfCtBCv/Ta0qkEgFEqlAIhVIpALf+y7IeUadZxx1evG0t1Ve03aF7T0BWlhVIJEKJFKBRCqQSAUSE7BflDnMyr1Je3eX3dN2qc2bto1iVYFEKpBIBRKpQCIVOG8Ctvcep5WnKcuUbO+7KVeeprwHzcTe/fRRrCqQSAUSqUAiFUikArsnYKft4Xn6xH1Qe+8Bu6f9dHvA4Ev4AAaJVCCRCiRSgeTauy8LPoVVBRKpQCIVSKQCiVQgkQokUoFEKpBIBRKpQCIVSKQCiVQgkQokUoFEKpBIBRKpQCIVSKQCiVQgkQokUoGf4n+uNLZZw7JvCwAAAABJRU5ErkJggg==" alt="QR-код для скачивания cos-review"><span>Скачать скилл<br>cos-review</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 - Hooks -->
+  <section class="slide dark" id="s9">
+    <div class="giant-num">09</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Hooks - рефлексы системы</h3>
+      <h2 style="margin-top:14px;">Гарантия вместо надежды</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Инструкция внутри скилла может забыться при длинной цепочке действий</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Хук срабатывает гарантированно, автоматически, при определённом событии</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Примеры событий: старт сессии, перед сжатием контекста, перед завершением работы</span></div>
+      </div>
+      <div class="qr-row" style="margin-top:32px;">
+        <div class="note">HANDS-ON: настрой прямо сейчас простой хук через естественный промпт - "настрой хук, который в начале каждой сессии напоминает мои главные приоритеты на неделю".</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB+ElEQVR4nO1aQW7DMAyTiv7/yxpEiqqTZUMfQBbonLgngpJJeVnxBV7f/Cj8K8FMCO+I5KqyMioy8Ccia3fM1+INPmJYq6wCUVh8dqyvk69mBIoiVS0xvZsd83Xha7CcQWlxwHw9MFE5yspE9zpOTvN10Vdh2U1LlckWph3zdeHrLL0WWfPGetSO9SWwWxHT7dtPNFGuxye0byh4B/Z5PO/WvLO+hBdtQ0Xl2NRWF5giV+DRfAlgIqe7r23lgnXZb8zXoguw5rNNizXJnYb5ElpWaO4bGiErPk7rd3584Cvaeilj035tkboeb3moGIPYrZozPHU50sC6HoVmolpH1Scj7VhLDGpDbTpv//L3dfhTRSLmozEb1te1HnNmN1uLDXUw1+MJ2frQF53EvJ4H6+s2n8hp+UiQFBwOyzkhzdeZhxCF0LbGz8vfky7Pow9w/JziSAZC4zDr60lfMcr6THDaW0yudH48sZ2pZiAtiSELadbj/iW8oKWkW/1cobGPQVvW14mzBmtG+DvBn+xtfT3eb5dCELAJsuF6vObH6i5FYeFC7TgzsTBfz/fbNZOwPhZ5MpJB87WYS41SGpo1rz0mgjsPLW7KSdqKyd47mba+BDBR0NYclWpac2Nr//Xv/XYwAcG56v8pPP96vt/+G65HwUwI3zHxA9i5Fxz/xzFJAAAAAElFTkSuQmCC" alt="QR-код шаблона файла хука"><span>Отсканируй, чтобы<br>открыть шаблон хука</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 - Schedule Tasks vs cron -->
+  <section class="slide dark" id="s10">
+    <div class="giant-num">10</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Расписание</h3>
+      <h2 style="margin-top:14px;">Schedule Task vs системный cron</h2>
+      <div class="compare3" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="col">
+          <h4>Schedule Task</h4>
+          <p class="def">Проще, но требует открытого и работающего Claude Code на компьютере.</p>
+        </div>
+        <div class="col">
+          <h4>Системный cron</h4>
+          <p class="def">Работает на уровне ОС, требует чуть больше технических навыков, но полностью автономен.</p>
+        </div>
+      </div>
+      <p style="margin-top:26px;">Для начала хватит Schedule Task, к cron возвращайся, когда система уже стабильно работает.</p>
+    </div>
+  </section>
+
+  <!-- 11 - HANDS-ON утренний бриф -->
+  <section class="slide soft" id="s11">
+    <div class="giant-num">11</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Собери утренний бриф</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Попроси Claude Code: "собери мне утренний бриф"</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Посмотри результат - HTML-страница с разделами "что требует внимания" и "что уже решено"</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Понравилось - попроси превратить это в ежедневную задачу по расписанию (Schedule Task)</span></div>
+      </div>
+      <div class="note">Это встроенный скилл самого Claude - не что-то, что мы сегодня ставим или адаптируем, как остальное.</div>
+    </div>
+  </section>
+
+  <!-- 12 - Постепенное повышение автономии -->
+  <section class="slide dark" id="s12">
+    <div class="giant-num">12</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Автономия</h3>
+      <h2 style="margin-top:14px;">Постепенное повышение автономии</h2>
+      <div class="note" style="margin-top:40px; font-size:19px; max-width:56ch; padding:22px 26px;">Минимум 10 прогонов вручную или полуручную, прежде чем довериться полной автоматике.</div>
+      <p style="margin-top:26px;">Первые дни автоматизации обычно самые "шумные" - это нормально, не повод бросать.</p>
+    </div>
+  </section>
+
+  <!-- 13 - Модель найма -->
+  <section class="slide dark" id="s13">
+    <div class="giant-num">13</div>
+    <div class="slide-inner">
+      <h3>Блок 5 · Модель найма цифрового работника</h3>
+      <h2 style="margin-top:14px;">Роль / Отчёт / Канал / Рабочий день</h2>
+      <div class="layers-grid">
+        <div class="layer-item">
+          <span class="rn">1</span>
+          <div class="body"><h4>Роль</h4><p>Должностная инструкция: что смотрит, что считает важным, каким тоном докладывает.</p></div>
+        </div>
+        <div class="layer-item">
+          <span class="rn">2</span>
+          <div class="body"><h4>Отчёт</h4><p>Короткая сводка с главным наверху, не свалка данных.</p></div>
+        </div>
+        <div class="layer-item">
+          <span class="rn">3</span>
+          <div class="body"><h4>Канал</h4><p>Доклад приходит сам в мессенджер, не ждёт, пока откроют.</p></div>
+        </div>
+        <div class="layer-item">
+          <span class="rn">4</span>
+          <div class="body"><h4>Рабочий день</h4><p>Запуск по расписанию, каждое утро сам, без напоминаний.</p></div>
+        </div>
+      </div>
+      <div class="qr-row" style="margin-top:32px;">
+      <div class="note">По этой модели нанимается любой цифровой сотрудник - неважно, ассистент это, продажник или аналитик.</div>
+      <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB80lEQVR4nO2aUY7EMAhDQzX3vzIrbEOTqrOaA9grrdKmX0+GAJnI9YOuXz5a/qplEq3PWsFVxsrIVf9XmQ5r7pjX6AMeC9QyMjIBCot7x/7aeYEVHBWyVfY77ZjXwUsCswLG6NxkXi8kssxUngrabDs5zevwV2JZSWsiE0+9Y14Hrz30sgJS5O4d+6vFbEUpxaOwGNdB5tXScRid7XEmKtkjKF1/HbqAJe7iIVC2VrbnOYkjwP5qkUSuLE5cttVktHKYeY1gpZUpSzFp8WTkq5J57fGInD9FfYFCPaH0VcFqXi2ySgBSE9mZHn/8yrz2+QSNRFDM+YRX4ciTwLxaV4diylaqUuW0QHya1wjOyXLUVp9Of9Rlhv11zL8CbTaN1gMKjcPYd5tXi3Ci85Zq+o5K9JHmteliwbDuOpUAC1Nq4Gp/bapCtVUFKmvUAYg61vXqaAqvPDvvdVRgzl9nv714y3FPvBijmIW5f3zN90lU9Jp6bdVj9tcz36cGXZ3KMMGXy+yvL/PVuOeDj7zm/PV2v50adlHTQZac71/ut0PDe+WuOSjNaxOcEzwOVdP3/EuvXa/+d1+7lLIqOjHPATTHY+tBIsRt7tM46TGv1/vtNQ/VN2r0Wo/mNZqaK/vx/hmA2kv3j+/3299lf7VMovUbiT/kUQktq1tN8AAAAABJRU5ErkJggg==" alt="QR-код схемы модели найма"><span>Отсканируй, чтобы<br>открыть схему модели найма</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 - Кейс ИИ-бухгалтер Mg -->
+  <section class="slide dark" id="s14">
+    <div class="giant-num">14</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Кейс</h3>
+      <h2 style="margin-top:14px;">ИИ-бухгалтер Mg</h2>
+      <p class="lede" style="margin-top:20px;">Второй цифровой сотрудник, полностью на том же стеке, что мы собирали четыре встречи - но с другой ролью.</p>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Консультирует клиента по налогам</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Квалифицирует лида, ведёт к встрече</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Работает 24/7, не консультант - продавец</span></div>
+      </div>
+      <div class="qr-box"><img src="data:image/gif;base64,R0lGODdhlACUAIAAAP///wAAACwAAAAAlACUAAAC/oSPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGIVAWWzKbzCUU0pUwqNHq4Qq7cboDkDTut32zVLC4btI90GuwOk+doMXnajnvhei59fQb4Vofn0NfFp1ZRCHBoR4ilwEgx+VEpwegoB/nEcBnxyRGat3Sn2ck5tjBqGBjC2pB56pf6CevpCiKLWGdaurpHqrg7HCyoqOu6eeyLXJsL/Mvc+yzdCO1BzDZ9bGscqxxuvXxtnTz+rY1dTtuK/l7My/0q3s6+lR55n/rHvr0vQh2qebjk+avXrB+5WxcEqiIYzd4/hwrzmbNUb+K6/mYUqXVDWC2es2wZ9RHrVxHev5QSN25weNIjwAQxPw6kWfImQwswQc7zBo/jup5BRxAVybIg0pBKhRYN6NLdyJkdJelr2jBqhp04L/7MOXVlRAxcKWnFavXpQa9rp6KcUBbu2bF0v95MKIzsXJ6zalL1+Vdt37iYBgsG7DexYbcvFyeVqfiw4UR9H9tdetmpHiRAMYPam0QvW7/42IYmORpwacanG6dWu5rz0Flo25KrzVIs6rC069r+hhsycIyvNdV2FNv3beK8Tx0/lDytSN30VIKOPlOzWeumjYI951m7XO6sq0+/nlem+MLkWVTtQJrp+PPdd29/2JV+ePXp/jOv4Erde53dZ1kKAF4lnE6z1ZdfgSgceFeC+A04n4M3aBShTfppFiCCELmAIX54acihh20FB6JJJoZ4VIcZZvcCiwtOqGIfSlEIlYLF3VijiBK+hx148X34W3vK9QhheaLRuGNEMjZJIj8Veqdjc1Y+aeWIJ06ZY5bzDfkZbE5CR6WX7DGp5JEMVlYmiuBUueRb0iHXpm+rgYkdLGwqMaOL5YVYokF41jnniloBGtJCqp3QmZ93Itabf3wW56gwkRkn4YNuEJjoopdVSqSQw0kV6H6fGipml8uR2mmqgdljoaqjvqkfotKt1yB/JrR4aK9r+mpqDLz+SuyfwMop/ixY1CHLrK65hhqjsiY2C221r9JwFLKr0nppbuhpkK2z2/IomWfLElpksOOOWa63DIKHa6PTsmsupC9qWuW2cbhbr6uEbYXkrPv+aK+63wKcr8CbEtyuuAcvOeyVFm2YqcPvogukfFESeem/ifBLLppgdvwwxt/RK+CMIF9YsLwJ+9tyyV26WWqei507qZnczsrvzdiqbCnPDN+c5q5AS7XuqUQXncPIffb46MVCOE0p1EFLHQTVEsN5NdNAaB3yoBu34LOUkm5ZaLkeuzaYliRXrbbMCLdt9rV1u31yipPV/fbW/fqYc5x3Dz42zjCODW9WRqbtt5ZuGi44X4vn8Ocyxawy/rHillP+9OSPzwuutHHDvXmpSZcQrtKNE57uwHrXGjPpjrf6yOvx5s2557SfnrmGfdfs7Oxn4gv76MWjGbXXwTN3++SuH5678taKIvrfEVOL9iJy2yzo0dmLbbfqa1+erra4g9+txuY1r7Ot0BeY+vrq4/i9p8+GXz66nN46v/d+up84ybVvYs95kaKwtj/tQSl/HMMd+3qnwAF2b4H/s5qsnFOxswFPdTAo29m0dsDS/ccxGcTfBl81vrntCX8gJCDrWgPDGMpwhjSsoQ1viMMc6nCHPOyhD38IxCAKcYhELKIRj4jEJBKxAAA7" alt="QR-код на демо ИИ-бухгалтера"><span>Отсканируй, чтобы<br>открыть демо ИИ-бухгалтера</span></div>
+    </div>
+  </section>
+
+  <!-- 15 - HANDS-ON собери своего продажника -->
+  <section class="slide soft" id="s15">
+    <div class="giant-num">15</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Собери своего продажника</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Роль: что продаёт, кому, на каком языке</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Отчёт: что считается "горячим лидом", как об этом докладывать</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Канал: куда приходит уведомление о новом лиде</span></div>
+        <div class="step"><span class="n">4</span><span class="t">Рабочий день: когда и как часто проверяет входящие обращения</span></div>
+      </div>
+      <div class="note">Не обязательно полноценный продажник за сегодня, важно понять принцип переноса роли.</div>
+    </div>
+  </section>
+
+  <!-- Аналитик - роль -->
+  <section class="slide dark" id="s16">
+    <div class="giant-num">16</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Цифровой аналитик</h3>
+      <h2 style="margin-top:14px;">Третий сотрудник - аналитик</h2>
+      <div class="steps">
+        <div class="step" style="grid-template-columns:110px 1fr;"><span class="n">Роль</span><span class="t">Смотрит на цифры бизнеса, а не на задачи</span></div>
+        <div class="step" style="grid-template-columns:110px 1fr;"><span class="n">Отчёт</span><span class="t">Сколько заработали, где просела воронка, что изменилось за неделю</span></div>
+        <div class="step" style="grid-template-columns:110px 1fr;"><span class="n">Канал</span><span class="t">Приходит сам, в Telegram, утром понедельника</span></div>
+        <div class="step" style="grid-template-columns:110px 1fr;"><span class="n">День</span><span class="t">Раз в неделю по расписанию</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Никакой новой теории - ровно та же модель найма, что и у продажника. Он закрывает вопрос, который рано или поздно задаёт себе каждый: а всё это работает, в деньгах?</div>
+    </div>
+  </section>
+
+  <!-- Аналитик - источники данных -->
+  <section class="slide soft" id="s17">
+    <div class="giant-num">17</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Цифровой аналитик</h3>
+      <h2 style="margin-top:14px;">Где лежат твои цифры</h2>
+      <p class="lede" style="margin-top:22px;">Три способа дотянуться, от простого к сложному</p>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Файл - выгрузи отчёт из CRM или платёжки в Excel и положи в рабочую папку</span></div>
+        <div class="step"><span class="n">2</span><span class="t">MCP - прямое подключение к CRM, таблицам, платёжной системе</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Браузер - если готового подключения нет, ассистент открывает кабинет и забирает цифры сам</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Не жди идеальной интеграции, чтобы начать. Выгрузка в файл работает сегодня и без настроек.</div>
+    </div>
+  </section>
+
+  <!-- Аналитик - воронка -->
+  <section class="slide dark" id="s18">
+    <div class="giant-num">18</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Цифровой аналитик</h3>
+      <h2 style="margin-top:14px;">Воронка из четырёх чисел</h2>
+      <div class="steps">
+        <div class="step" style="grid-template-columns:90px 1fr;"><span class="n">120</span><span class="t">Лиды пришли</span></div>
+        <div class="step" style="grid-template-columns:90px 1fr;"><span class="n">48</span><span class="t">Квалифицированы - конверсия 40%</span></div>
+        <div class="step" style="grid-template-columns:90px 1fr;"><span class="n">20</span><span class="t">Выставлен счёт - конверсия 42%</span></div>
+        <div class="step" style="grid-template-columns:90px 1fr;"><span class="n">11</span><span class="t">Оплатили - конверсия 55%</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Плюс два числа сверху: выручка за период и средний чек. Интересно не то, что до оплаты дошло одиннадцать, а где именно просело: 40% на первом переходе - половина заявок отваливается ещё до разговора.</div>
+    </div>
+  </section>
+
+  <!-- Аналитик - hands-on -->
+  <section class="slide soft" id="s19">
+    <div class="giant-num">19</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Первый отчёт по продажам</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Положи в рабочую папку выгрузку сделок за последний месяц</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Промпт: "посчитай по этому файлу воронку - лиды, квалифицированные, счета, оплаты, конверсию между этапами, выручку и средний чек"</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Уточни: "покажи, из каких колонок ты брал каждое число"</span></div>
+        <div class="step"><span class="n">4</span><span class="t">Сверь два-три числа руками с исходником</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Четвёртый шаг отличает работающую аналитику от красивой. Первые три отчёта проверяй так всегда.</div>
+      <a class="qr-box sales-analyst-qr" href="https://mg-digital-hq.github.io/digital-team-course/prompts/sales-analyst.html" target="_blank" rel="noopener noreferrer">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEhklEQVR4nO3dQY7cIBAF0HGU+1/Z2bKYH4Gowrb03nLkdjutLyAYiuu+7x/4zZ9f/wrCwf9oOYiEg0g4iISDSDiIhINIOIiEg0g4iISDSDiIhINIOIj+/iy6ruun2syakvF70/UzzzZ+duffcof7zDzbzGef+p1HWg4i4SASDurGHKOd9aczfWpHv7va94/Ga2auT1Y/2/07J1oOIuEgEg56xhw7cwyr9+mYn5j5+zXxPOn68Zr0/Kvjj6rfeYaWg0g4iISD/jFHh9XxwYzVMcRdNLb4Ii0HkXAQCQffHHN0rLfY+a57YmyRrtn53qdoOYiEg0g46B9zdNcWW333sbPeYsZVtG501ckabloOIuEgEg56xhzd/0dfXeM506/v7B+5N/bX7Iw/npoL0XIQCQeRcBBdb6t93jE/UbXHZFQ1t/G233+k5SASDiLhoG7McfJ9QcfcQ8czzPji+xctB5FwEAkHPfMcVXMSVfW+ZlTVExudrNUxc5/Rzj21HETCQSQc9L9b6a7pufOOY/UZnhpjXc3zOuqQUka3QiQcnF1DutNf7tQGrXqGDtfiGOjkPuFEy0EkHETCwXPnraz2fzP1LarWQKzOK9wP1ft66nu1HETCQSQc1I05qs42O7kuYXUP7czfT/4+T83TaDmIhINIOHjHeo7u9x0dZ5FcG2Ogk+9HOsYrWg4i4SASDr5fn6O7xsbJfTH34trYqvWzxhyU0a0QCQf96zmqam7unOu2Wqt0xt2wpmT1mp13Q/bK0kK3QiQc9NfnWHVybUfHusu7qD5Y1Riu472VloNIOIiEg7Njjo66W92q9uW+edzj3QpldCtEwsHZ2udV6xXS9el5Zj779Zqnq6whpYVuhUg4eN+5sh39elV9jnT/0cwYa6bOR1K1Jsa7FVroVoiEg54xR9W5qW8+5yzp2FMzM1Y4WV9Vy0EkHETCwXPzHFV7Vare6czYmVe4it4ldcwhWc9BGd0KkXDQM+ZIOuY8Vq9ZdbLeaEd91Q5aDiLhIBIO+t+tzOg+K+RkrfFrY66iY+1qx3yPloNIOIiEg/53K6tnxq7eP91np77WzHeNOtaXdJ+Law0pLXQrRMLB2b2y3bWwOp6n2867m3Qf9Tl4jG6FSDg4u56jah1Gd73OmWe7XnDO7ep+lipaDiLhIBIO+sccHeeW7dTAqHrncr9gzUrHOXAztBxEwkEkHHz/XNmT35vcRXtSOmqom+fgKN0KkXDQs56jSvfahbe9WxlVnd/mvBWO0q0QCQfv2Cs7Wj2TvXsPy2pdsqv5rNen6reOtBxEwkEkHPSv5+j4f/bOWsvV763ad9Mxrko6xhkjLQeRcBAJB2f3rbxtbcfMHEnHWXHXwTN4O+qMaTmIhINIOPjmmOPkeW8n147cG/MxVXM2M7QcRMJBJByc3St78j5Va0Wr1mTcRXtPqp7BPActdCtEwsF39q2cPL++6gz6UfeeF/tWeAXdCpFw8J36HLyHloNIOIiEg0g4iISDSDiIhINIOIiEg0g4iISDSDiIhINIOIiEg5/kH9Y7o3iPMRkYAAAAAElFTkSuQmCC" alt="QR-код на промпты цифрового аналитика">
+        <span>Промпты<br>цифрового аналитика</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Аналитик - формат отчёта -->
+  <section class="slide dark" id="s20">
+    <div class="giant-num">20</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Формат</h3>
+      <h2 style="margin-top:14px;">Отчёт, который читают</h2>
+      <div class="compare3" style="grid-template-columns: repeat(2, 1fr); margin-top:26px;">
+        <div class="col">
+          <h4>Плохо</h4>
+          <p class="def">Таблица на 40 строк. Её перестанут читать со второй недели.</p>
+        </div>
+        <div class="col">
+          <h4>Хорошо</h4>
+          <p class="def">Выручка и дельта к прошлой неделе. Один просевший этап. Одна гипотеза почему. Один вопрос к тебе.</p>
+        </div>
+      </div>
+      <div class="note" style="margin-top:26px;">Так и пиши в роли: главное наверху, максимум пять строк, детали покажешь, если спрошу.</div>
+    </div>
+  </section>
+
+  <!-- Аналитик - расписание -->
+  <section class="slide soft" id="s21">
+    <div class="giant-num">21</div>
+    <div class="slide-inner">
+      <h3>Блок 6.5 · Рабочий день</h3>
+      <h2 style="margin-top:14px;">Ставим на расписание</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Оформи промпт отчёта как Schedule Task</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Понедельник, 9:00, канал - Telegram</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Первый месяц - сверяй цифры, потом доверяй</span></div>
+        <div class="step"><span class="n">4</span><span class="t">Доступ только на чтение. Аналитик смотрит, а не правит сделки</span></div>
+      </div>
+      <div class="note" style="margin-top:26px;">Цифры, в которые ты не веришь, хуже, чем отсутствие цифр. Для подсчёта конверсии имена и телефоны клиентов не нужны - работай с суммами и этапами.</div>
+    </div>
+  </section>
+
+
+  <!-- 16 - Демо координатор -->
+  <section class="slide dark" id="s22">
+    <div class="giant-num">22</div>
+    <div class="slide-inner">
+      <h3>Блок 7 · Демо</h3>
+      <h2 style="margin-top:14px;">Команда агентов и координатор</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Один агент-координатор получает входящий лид</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Решает, кому передать: продажнику на квалификацию или ассистенту на подготовку встречи</span></div>
+      </div>
+      <div class="note">Это следующий шаг после отдельных сотрудников - "потолок возможностей", не обязательная часть домашки. Тот же принцип масштабируется на команду любого размера.</div>
+    </div>
+  </section>
+
+  <!-- 17 - Что собрано за пять встреч -->
+  <section class="slide soft" id="s23">
+    <div class="giant-num">23</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Итоги</h3>
+      <h2 style="margin-top:14px;">Что собрано за пять встреч</h2>
+      <div class="shift" style="align-items:stretch;">
+        <div class="box was" style="display:flex; flex-direction:column; justify-content:center;">
+          <h4>Было</h4>
+          <p>Пять слоёв по отдельности.</p>
+        </div>
+        <div class="arrow" style="align-self:center; display:flex; align-items:center; justify-content:center;">→</div>
+        <div class="box now" style="display:flex; flex-direction:column; justify-content:center;">
+          <h4>Стало</h4>
+          <p>Единая система с двумя цифровыми сотрудниками и моделью для найма следующих.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 - 5 слоёв факт -->
+  <section class="slide dark" id="s24">
+    <div class="giant-num">24</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Итоги встречи</h3>
+      <h2 style="margin-top:14px;">5 слоёв - факт, все связаны в систему</h2>
+      <div class="layer-tracker" style="max-width:560px;">
+        <div class="layer-row done"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Готово</span></div>
+      </div>
+      <div class="note">Осталась одна встреча.</div>
+    </div>
+  </section>
+
+  <!-- 19 - FAQ -->
+  <section class="slide dark" id="s25">
+    <div class="giant-num">25</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Если что-то не работает</h3>
+      <h2 style="margin-top:14px;">Письменный FAQ этой встречи</h2>
+      <p style="margin-top:30px; font-size:15px; max-width:62ch;">Хуки, Schedule Task, координатор - частые вопросы уже разобраны и записаны.</p>
+      <div class="qr-row" style="margin-top:24px;">
+        <div class="note">Отсканируй, если что-то из хуков/расписания/координатора не заработало.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACIklEQVR4nO1Z225DMQjDqP//y0yASc66Vu3DllAtSK3OhQfLxwGHwOSN0HeS5GRVHCYqbiLIK4NLDea3eTXeHL5G3MiOBDfBlRNlMLu8Ofq68uWMpKLIld/lM745fFV8YwIigNNGZT3Oehr/LMvqD86bXSn7APQr16PJLF6sX1HChsy6otctfIHX5mvRb5yrUf/34NKmWbgWKoh7iNDYUN0mXNrZf1n1wbIRKa7slcd/3evLycpyRW8xyleWsr5fW7dkWTgty77I2/AWITQ0R/86/iALWbnSe7kHi+vh85ujX1y/zDUVwuKa9NWZyzFV1ha9Ls9CdUQZ5T1WaFiKqmlt0evyLMzNtnAgwWIfu0g2zq7oddc8x6pP1hjH90ODtLbodUeWxf4agBj7IZ2F3yWNjdGvz0IqLDeP/oxFKyvYWY8/WbXJmUcoLXiMRtn7a2/IAjdCNKfxc6n5+PD4r0esGgRkLBZmzQ6rDXT+2q/jt/2X1W6Ro4lR7ocD64pel2fdanSPmhNSXfnPYX5X9Lo8C1XjLY1XTb6m6d+DS5v7VWGxn82yHjhlXdHrzvkqUlHztJYyO3w9Pt82mq0MjgvPenx6vg2a+TnCT7ePM895cr4tjJx/XcTWtZroHr4yOGFNReVYrDjril63ZsH/fI5TPXO4/U9AvzDLYkh/6Y7jDDIH+r3RbzzftnIYYcHy2MMfdEWve8+3Pw69nixGVya+AKCR72NrqYeAAAAAAElFTkSuQmCC" alt="QR-код FAQ встречи 5"><span>Отсканируй, чтобы<br>открыть FAQ</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 - Домашнее задание контракт -->
+  <section class="slide dark" id="s26">
+    <div class="giant-num">26</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Домашнее задание</h3>
+      <h2 style="margin-top:14px;">Контракт до встречи 6</h2>
+      <div class="note" style="margin-top:34px; font-size:18px; max-width:60ch; padding:22px 26px;">"Моя система будет [действие] каждый [период] в [время] 10 из следующих 14 дней". Слово "система", не "я" - обязательство даёт настроенный процесс, а не человек.</div>
+      <div class="homework">
+        <div class="hw-item"><span class="box"></span><span class="t"><b>Зафиксировать контракт письменно</b><small>Формула: действие + период + время + 10 из 14 дней</small></span></div>
+        <div class="hw-item"><span class="box"></span><span class="t"><b>Минимум один автоматический прогон без ручного запуска</b><small>Проверка на встрече 6</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 - Анонс встречи 6 -->
+  <section class="slide dark" id="s27">
+    <div class="giant-num">27</div>
+    <div class="slide-inner">
+      <h3>Дальше</h3>
+      <h2 style="margin-top:14px;">Встреча 6 · Разбор и ответы</h2>
+      <p class="lede" style="margin-top:20px;">Последняя встреча курса - компиляция частых вопросов и итоги. Отвечаю на всё, что чаще всего спрашивают на этом этапе курса, и помогаю зафиксировать план внедрения дальше.</p>
+    </div>
+    <div class="footline"><span>Цифровая команда компании</span><span>Встреча 5 из 6</span></div>
+  </section>
+
+</main>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var nav = document.getElementById('nav');
+    var counter = document.getElementById('counterNow');
+
+    slides.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      if (i === 0) b.classList.add('active');
+      b.addEventListener('click', function () {
+        s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      nav.appendChild(b);
+    });
+
+    var dots = Array.prototype.slice.call(nav.children);
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.55) {
+          var idx = slides.indexOf(entry.target);
+          dots.forEach(function (d) { d.classList.remove('active'); });
+          dots[idx].classList.add('active');
+          counter.textContent = String(idx + 1).padStart(2, '0');
+        }
+      });
+    }, { threshold: [0.55] });
+
+    slides.forEach(function (s) { io.observe(s); });
+
+    document.addEventListener('keydown', function (e) {
+      var activeIdx = dots.findIndex(function (d) { return d.classList.contains('active'); });
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        var next = slides[Math.min(activeIdx + 1, slides.length - 1)];
+        next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        var prev = slides[Math.max(activeIdx - 1, 0)];
+        prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  })();
+</script>

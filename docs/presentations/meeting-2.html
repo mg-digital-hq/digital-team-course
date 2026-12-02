@@ -1,0 +1,802 @@
+<meta charset="UTF-8" />
+<title>Встреча 2 · База знаний компании</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f5f4f2;
+    --bg-dark: #121212;
+    --bg-dark-soft: #1a1a1a;
+    --ink: #1c1c1c;
+    --ink-on-dark: #ffffff;
+    --muted: #6f6f6f;
+    --muted-on-dark: #9a9a9a;
+    --line: #d9d9d9;
+    --line-on-dark: #333333;
+    --accent: #3d55a8;
+    --accent-soft: #e9ebff;
+    --accent-soft-dark: #1f2450;
+    --font-display: "Century Gothic", "Avenir Next", "Segoe UI Semibold", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+
+  body {
+    font-family: var(--font-display);
+    color: var(--ink);
+    height: 100vh;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  ::selection { background: var(--accent); color: #fff; }
+
+  .deck { position: relative; }
+
+  .slide {
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px) clamp(24px, 9vw, 140px);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .slide.dark {
+    background: var(--bg-dark);
+    color: var(--ink-on-dark);
+  }
+
+  .slide.soft { background: var(--bg-soft); }
+
+  .slide-inner {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 22px;
+  }
+
+  .slide.dark .eyebrow, .slide.soft .eyebrow { color: var(--accent); }
+
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+
+  h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.05; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.12; letter-spacing: -0.01em; }
+  h3 {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .slide.dark h3 { color: var(--muted-on-dark); }
+
+  p { font-family: var(--font-display); font-size: clamp(17px, 1.7vw, 21px); line-height: 1.55; color: var(--muted); max-width: 62ch; margin: 18px 0 0; }
+  .slide.dark p { color: #d6d6d3; }
+
+  .lede { font-family: var(--font-display); font-size: clamp(19px, 2.1vw, 25px); line-height: 1.5; color: var(--ink); max-width: 58ch; }
+  .slide.dark .lede { color: var(--ink-on-dark); }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin-top: 40px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-on-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-row span { display: inline-flex; align-items: center; gap: 8px; }
+  .meta-row span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* nav dots */
+  .nav {
+    position: fixed;
+    right: clamp(14px, 2.4vw, 34px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 40;
+  }
+  .nav button {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: background .2s, transform .2s, border-color .2s;
+  }
+  .nav button:hover { transform: scale(1.3); }
+  .nav button.active { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .counter {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    bottom: 20px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.55);
+    font-variant-numeric: tabular-nums;
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  .brand {
+    position: fixed;
+    left: clamp(16px, 2.4vw, 34px);
+    top: 20px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    z-index: 40;
+    mix-blend-mode: difference;
+  }
+
+  /* course map list */
+  .course-list { margin-top: 36px; display: flex; flex-direction: column; }
+  .course-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    align-items: baseline;
+    gap: 20px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .course-item:last-child { border-bottom: 1px solid var(--line); }
+  .course-item .num { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--muted); }
+  .course-item .name { font-size: 19px; font-weight: 600; }
+  .course-item .tag { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .course-item.active { color: var(--accent); }
+  .course-item.active .num, .course-item.active .tag { color: var(--accent); }
+
+  /* orientation split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); margin-top: 44px; }
+  @media (max-width: 560px) { .split { grid-template-columns: 1fr; } }
+
+  /* path stepper - visual step-by-step tracker */
+  .path-stepper { display: flex; align-items: flex-start; margin-top: 30px; }
+  .path-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; }
+  .path-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--line-on-dark);
+    z-index: 0;
+  }
+  .path-step.done:not(:last-child)::after { background: var(--accent); }
+  .path-step .circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--muted-on-dark);
+    z-index: 1;
+  }
+  .path-step.done .circle { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .path-step.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .path-step .lbl { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; white-space: nowrap; }
+  .path-step.now .lbl { color: var(--accent); font-weight: 600; }
+
+  /* radial compass map - slide 3 */
+  .radial { position: relative; width: 100%; max-width: min(560px, calc((100vh - 200px) / 0.8)); margin: 18px auto 0; aspect-ratio: 1 / 0.8; }
+  .radial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rnode {
+    position: absolute;
+    transform: translate(-50%, -22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 140px;
+  }
+  .rnode .circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid var(--line-on-dark);
+    background: var(--bg-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--muted-on-dark);
+  }
+  .rnode.now .circle { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-dark); }
+  .rnode .rt { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-on-dark); text-align: center; }
+  .rnode.now .rt { color: var(--accent); font-weight: 700; }
+  .rnode.done .circle { border-color: var(--accent); color: var(--accent); background: var(--accent-soft-dark); }
+  .rnode.done .rt { color: var(--accent); }
+  .rnode .ro { font-size: 13px; font-weight: 700; text-align: center; }
+
+  .layer-tracker { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+  .layer-row {
+    display: grid;
+    grid-template-columns: 30px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-on-dark);
+    border-radius: 2px;
+  }
+  .layer-row .rn { font-family: var(--font-display); font-weight: 700; color: var(--muted-on-dark); }
+  .layer-row .lbl { font-size: 14px; font-weight: 600; }
+  .layer-row .st { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .layer-row.on { border-color: var(--accent); background: var(--accent-soft-dark); }
+  .layer-row.on .rn, .layer-row.on .st { color: var(--accent); }
+  .layer-row.done { border-color: var(--accent); }
+  .layer-row.done .rn { color: var(--accent); }
+  .layer-row.done .st { color: var(--accent); }
+
+  /* 5 layers roman */
+  .layers-grid { margin-top: 26px; display: flex; flex-direction: column; }
+  .layer-item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 13px 0;
+    border-top: 1px solid var(--line-on-dark);
+  }
+  .layer-item:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .layer-item .rn { font-family: var(--font-display); font-weight: 700; font-size: 28px; color: var(--accent); line-height: 1; }
+  .layer-item .body h4 { margin: 0 0 3px; font-size: 17px; font-weight: 600; }
+  .layer-item .body p { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted-on-dark); max-width: 52ch; }
+  .layer-item .when { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); white-space: nowrap; }
+  .layer-item.today .when { color: var(--accent); }
+
+  /* glossary cards */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    border: 1px solid var(--line);
+    padding: 26px 26px 24px;
+    background: #fff;
+  }
+  .card .term { font-weight: 600; font-size: 17px; margin-bottom: 8px; }
+  .card .term::before { content: "-> "; color: var(--accent); }
+  .card .def { font-family: var(--font-display); font-size: 15px; color: var(--muted); line-height: 1.5; }
+
+  /* comparison - dark slide version (used on "скилл") */
+  .compare3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-on-dark); margin-top: 40px; }
+  .compare3 .col { padding: 22px 18px; border-left: 1px solid var(--line-on-dark); min-width: 0; }
+  .compare3 .col:first-child { border-left: none; }
+  .compare3 .col.win { background: var(--accent-soft-dark); }
+  .compare3 h4 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-on-dark); margin: 0 0 14px; }
+  .compare3 .col.win h4 { color: #ffffff; }
+  .compare3 p.def { font-family: var(--font-display); font-size: 15px; color: var(--ink-on-dark); margin: 0; line-height: 1.5; }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; margin-top: 40px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .slide.dark .step { border-top: 1px solid var(--line-on-dark); }
+  .step:last-child { border-bottom: 1px solid var(--line); }
+  .slide.dark .step:last-child { border-bottom: 1px solid var(--line-on-dark); }
+  .step .n { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent); }
+  .step .t { font-size: 16px; padding-top: 2px; }
+
+  .qr-box {
+    margin-top: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px dashed var(--line);
+    padding: 14px 20px;
+  }
+  .qr-box .sq { width: 46px; height: 46px; border: 1px solid var(--line); position: relative; flex: none; }
+  .qr-box .sq::before, .qr-box .sq::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--muted); }
+  .qr-box .sq::before { top: 4px; left: 4px; }
+  .qr-box .sq::after { bottom: 4px; right: 4px; }
+  .qr-box span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .qr-box img { width: 92px; height: 92px; flex: none; background: #fff; padding: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
+  .qr-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .qr-row .note { margin-top: 0; flex: 1 1 320px; min-width: 0; }
+  .qr-row .qr-box { margin-top: 0; flex: none; }
+  .layers-split { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-top: 44px; }
+  .layers-left { flex: 1 1 400px; }
+  .layers-left .layer-tracker { margin-top: 0; }
+  .layers-right { flex: none; display: flex; flex-direction: column; gap: 16px; }
+  .layers-right .qr-box { margin-top: 0; }
+  .layers-right .note { margin-top: 0; max-width: 300px; }
+
+  /* was/became */
+  .shift { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; margin-top: 44px; }
+  .shift .box { min-width: 0; padding: 26px; border: 1px solid var(--line); }
+  .shift .box.was { color: var(--muted); }
+  .shift .box.now { border-color: var(--accent); background: var(--accent-soft); }
+  .shift h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 12px; color: inherit; }
+  .shift .box.now h4 { color: var(--accent); }
+  .shift .box p { font-family: var(--font-display); font-size: 17px; margin: 0; color: inherit; max-width: none; }
+  .shift .arrow { font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--muted); }
+
+  .note {
+    margin-top: 30px;
+    padding: 16px 20px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--ink);
+    max-width: 62ch;
+  }
+  .slide.dark .note { background: var(--accent-soft-dark); color: var(--ink-on-dark); }
+
+  /* dedicated homework checklist slide */
+  .homework { display: flex; flex-direction: column; gap: 18px; margin-top: 40px; max-width: 640px; }
+  .hw-item { display: grid; grid-template-columns: 22px 1fr; gap: 14px; }
+  .hw-item .box { width: 16px; height: 16px; border: 1px solid var(--accent); margin-top: 4px; flex: none; }
+  .hw-item .t { font-size: 16px; }
+  .hw-item .t b { display: block; margin-bottom: 4px; }
+  .hw-item .t small { color: var(--muted-on-dark); font-size: 13px; letter-spacing: 0.01em; }
+
+  .footline { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: space-between; padding: 0 clamp(24px, 9vw, 140px); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-on-dark); }
+  .slide:not(.dark) .footline { color: var(--muted); }
+
+  .giant-num {
+    position: absolute;
+    right: clamp(8px, 2vw, 40px);
+    bottom: clamp(14px, 2.4vw, 32px);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(38px, 5vw, 72px);
+    color: var(--accent-soft-dark);
+    line-height: 1;
+    z-index: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  .slide:not(.dark) .giant-num { color: rgba(0, 26, 255, 0.18); }
+  .slide-inner { position: relative; z-index: 1; }
+
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    html, body { height: auto; overflow: visible; background: var(--bg-dark); }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .nav, .counter, .brand { display: none !important; }
+    .slide { min-height: 7.5in; height: 7.5in; scroll-snap-align: none; break-after: page; page-break-after: always; overflow: hidden; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+  }
+  @media screen and (max-width: 600px) {
+    .qr-box { max-width: 100%; padding-inline: 12px; gap: 10px; }
+    .qr-box span { min-width: 0; overflow-wrap: anywhere; }
+  }
+</style>
+
+<div class="brand">Цифровая команда компании</div>
+<div class="counter"><span id="counterNow">01</span> / 19</div>
+<nav class="nav" id="nav" aria-label="Навигация по слайдам"></nav>
+
+<main class="deck" id="deck">
+
+  <!-- 1 - Титул -->
+  <section class="slide dark" id="s1">
+    <div class="giant-num">01</div>
+    <div class="slide-inner">
+      <div class="eyebrow">Цифровая команда компании · Корпоративный курс</div>
+      <h1>Встреча 2.<br>База знаний<br>компании</h1>
+      <div class="meta-row" style="margin-top:56px;">
+        <span>~40 минут</span>
+        <span>Блок 0-8</span>
+        <span>Hands-on внутри</span>
+        <span>Результат: собранная база знаний + обогащённые Правила</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 - Карта пути -->
+  <section class="slide dark" id="s2">
+    <div class="giant-num">02</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Ориентир на курс</h3>
+      <h2 style="margin-top:14px;">Карта пути - ты здесь</h2>
+      <div class="radial">
+        <svg viewBox="0 0 600 480" aria-hidden="true">
+          <circle cx="300" cy="240" r="130" fill="none" stroke="#333333" stroke-width="1.5" stroke-dasharray="2 6" />
+        </svg>
+        <div class="rnode done" style="left:50%; top:16.7%;">
+          <span class="circle">1</span>
+          <span class="rt">Встреча 1</span>
+          <span class="ro">Мозг + Правила</span>
+        </div>
+        <div class="rnode now" style="left:73.1%; top:33.3%;">
+          <span class="circle">2</span>
+          <span class="rt">Ты здесь</span>
+          <span class="ro">Память</span>
+        </div>
+        <div class="rnode" style="left:73.1%; top:66.7%;">
+          <span class="circle">3</span>
+          <span class="rt">Встреча 3</span>
+          <span class="ro">Руки + Экран</span>
+        </div>
+        <div class="rnode" style="left:50%; top:83.3%;">
+          <span class="circle">4</span>
+          <span class="rt">Встреча 4</span>
+          <span class="ro">Ресерч</span>
+        </div>
+        <div class="rnode" style="left:26.9%; top:66.7%;">
+          <span class="circle">5</span>
+          <span class="rt">Встреча 5</span>
+          <span class="ro">Команда</span>
+        </div>
+        <div class="rnode" style="left:26.9%; top:33.3%;">
+          <span class="circle">6</span>
+          <span class="rt">Встреча 6</span>
+          <span class="ro">Итоги</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 - 5 слоёв на начало встречи -->
+  <section class="slide dark" id="s3">
+    <div class="giant-num">03</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Трекер слоёв</h3>
+      <h2 style="margin-top:14px;">5 слоёв - что уже закрыто</h2>
+      <div class="layers-split">
+        <div class="layers-left">
+          <div class="layer-tracker" style="max-width:560px;">
+            <div class="layer-row done"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Готово</span></div>
+            <div class="layer-row"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Впереди</span></div>
+            <div class="layer-row done"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Готово</span></div>
+            <div class="layer-row"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Впереди</span></div>
+            <div class="layer-row"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Впереди</span></div>
+          </div>
+          <div class="note">Сегодня закрываем Память и достраиваем Правила.</div>
+        </div>
+        <div class="layers-right">
+          <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACKUlEQVR4nO1a0W7kMAgE1P//ZaqZASfddnV9OMWczmQVOxse0BjDgONpv5D4jZIdrZaDxJJsB8t64pWYrjd58Gr5aKQcg7sAc9yvN8e/ltBz3J2DWToHPVxvjn/d/asFYGmo2ZKD1xskHFeaX8HrJ6038t/4V2ruiFvwr0Q0Y0DL2dbH1vyY365WmWp9PK71sXzIsBEV5js/5nTrY4eWO3/NIDCF3DPlYOs3xK/EBMGK7IvRS9xCmTLnWh+Pa1llwiRgxexXpE++PfHrEpIHgzetf7gp+WvaP3a1Yw+fcAR6koimE0LP4W74d6r1sSs/erF6hCwiJAgR8I9/fc+P1l4FhHB/IRRTVzv2aKW2JGshwVZP5BmHT7zgRXdCrMKGFHqr3taeHL3aT2ulKkUxe9zIvRjre0cOtn4DvzeGe0LUfuXwtQuxwdZv0EruyMqKivTi+ECPt8nW/1n+fj/HBZgSpfxKPZ1qUky1PjbxVZNvqdi+k1dhNtb6eFzL6kTItAvrcKiaYpic+vEH/uWCTTtS/HVxMIxTVzse17JuT1ghtHyquD2fp1of2/qriRvCFs87VD92u3Wu9bGzf5+3kvHqibEHNtX62Hm+bXKpBVh1qOFqU62PjXzCdJzWrcNu3x/+9fZ826qGrPxYDOzkxzdemOpR9FFkfVLBymjq7oid59vOtMj8yFHT873JF2lEjEUki8eKYPczkKmrHY9r+fkec/gKxT+t9QlyAyABEY6e3AAAAABJRU5ErkJggg==" alt="QR-код веб-трекера прогресса"><span>Отсканируй, чтобы<br>открыть трекер прогресса</span></div>
+          <div class="note">Не забывай отмечать прогресс в веб-трекере курса.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 - Если отстал -->
+  <section class="slide dark" id="s4">
+    <div class="giant-num">04</div>
+    <div class="slide-inner">
+      <h3>Блок 0 · Если отстал</h3>
+      <h2 style="margin-top:14px;">Что доделать перед сегодняшним шагом</h2>
+      <div class="split" style="margin-top:40px;">
+        <div class="note" style="margin-top:0;"><b style="display:block; margin-bottom:6px;">Не поставил daily-log или не до конца прошёл онбординг со встречи 1?</b>Сначала доделай это - сегодняшний шаг строится поверх него.</div>
+        <div class="note" style="margin-top:0;"><b style="display:block; margin-bottom:6px;">Просто пропустил пару дней daily-log?</b>Не страшно, продолжай с сегодняшнего дня.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 - Словарь простыми словами -->
+  <section class="slide soft" id="s5">
+    <div class="giant-num">05</div>
+    <div class="slide-inner">
+      <h3>Словарь простыми словами</h3>
+      <h2 style="margin-top:14px;">Четыре новых слова на сегодня</h2>
+      <div class="cards">
+        <div class="card"><div class="term">Zettelkasten</div><div class="def">Метод хранения знаний маленькими карточками-заметками со ссылками друг на друга, а не одним большим документом.</div></div>
+        <div class="card"><div class="term">Атомарная заметка</div><div class="def">Одна заметка = одна идея, короткая, своими словами.</div></div>
+        <div class="card"><div class="term">Vault (хранилище)</div><div class="def">Папка со всеми заметками, которую можно открыть в Obsidian и увидеть граф связей.</div></div>
+        <div class="card"><div class="term">Связь</div><div class="def">Ссылка между двумя заметками с объяснением, почему они связаны.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 - Проблема: сохранение != понимание -->
+  <section class="slide dark" id="s6">
+    <div class="giant-num">06</div>
+    <div class="slide-inner">
+      <h3>Блок 1 · Зачем нужна база знаний</h3>
+      <h2 style="margin-top:14px;">Сохранение ≠ понимание</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t">Сохранил документ в папку - не значит понял или сможешь найти через месяц</span></div>
+        <div class="step"><span class="n">-</span><span class="t">ИИ упрощает создание контента → контента становится больше → бороться за внимание сложнее</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Побеждает не тот, кто больше сохранил, а тот, у кого знания реально связаны и доступны</span></div>
+      </div>
+      <div class="note">Обычная папка не решает эту задачу - строим по-другому.</div>
+    </div>
+  </section>
+
+  <!-- 7 - Три принципа Zettelkasten -->
+  <section class="slide dark" id="s7">
+    <div class="giant-num">07</div>
+    <div class="slide-inner">
+      <h3>Блок 2 · Три принципа Zettelkasten под ИИ</h3>
+      <h2 style="margin-top:14px;">Три правила, которые всё меняют</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Одна идея = одна заметка - не сваливать всё в один документ</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Связи важнее папок - не строим сложную иерархию, строим ссылки</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Свои слова, не пересказ ИИ - иначе это "ловушка коллекционера": насохранял чужих текстов, ничего не понял</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 - HANDS-ON Inbox -->
+  <section class="slide soft" id="s8">
+    <div class="giant-num">08</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Захват заметки - создаём /inbox</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Создать папку /inbox в рабочей папке курса</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Взять любую свою мысль/наблюдение за сегодня, записать 2-3 предложениями своими словами</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Сохранить как файл в /inbox</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 - HANDS-ON Knowledge Vault -->
+  <section class="slide soft" id="s9">
+    <div class="giant-num">09</div>
+    <div class="slide-inner">
+      <h3>Блок 3 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Разворачиваем структуру vault</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Скачай Obsidian с obsidian.md/download - бесплатно для личного использования</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Отсканируй QR, скопируй промпт и вставь в чат</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Claude создаст структуру: inbox/, atomic/, daily/, templates/ (с готовым шаблоном заметки)</span></div>
+        <div class="step"><span class="n">4</span><span class="t">Открой эту же папку в Obsidian: File → Open folder as vault (не "Create new vault")</span></div>
+      </div>
+      <div class="qr-row" style="margin-top:32px;">
+        <div class="note">Проверка: Ctrl+G (Cmd+G) открывает Graph View - должны появиться узлы файлов README.</div>
+        <div class="qr-box"><img src="data:image/gif;base64,R0lGODdhSgFKAYEAAP///wAAAAAAAAAAACwAAAAASgFKAUAI/wABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJkmKAlzBjypxJs6bNmzhjKszJs2eAlkAT+hxKtKjOkzeDDkyK1KhHoz+F2nQ5VSkApiaxHoSq1WDXh18dQt3JtexQsjXRmj2KMGxItwLXzlQ7dyLchWOlyt1Lk65Mv2sBw0R5l+9gvX0R121blXFaxXIF56T62DFfyVGzNt5qODPnyp8Tc+zs2Wvnp5tNG8ZMOHXLwqftxra8OPRZyGyD3kVNurdo239xH6YdnHhu1b+R11ZeHLhv362fSy9dEDZo5seruyZoPbn269+nQ/+3Sp4yUdaywYvd3nB3+ffYh2/sLp5+/aKY75c1vxx+3Nnz6efeaE51JCBp/kE0oHM8oWfcgS/lx95/6i01YUoLJnjVhRJWSKF33EEIooX4CRehidSxlOFICBpY4IOTodjheSiKSCOMOEU34of9YWRfYOntWNGKIZaoFJEaBughXi9G1CKOeeE4o40xarakgwxW6eSFUSopJJI8NqcggPGdaKWQWJaZY5A9knijl22Gmd16V9bYpJpJurkXb5e5WCeUXAZqJJw+6RjnR09uOaiaAk5ZqIx+otnUohn9KN+YlPoHJpP3OTpnnuFRyRV/06UJlqiXhiqmqp+Cqieqmbb/p5+pdKJK66utltelRruymmqthzYKKaB/KvomSb0Cu2qRkkrJ5qMEFssorCnKKq2rr9156mrDZjlqpIeSmiuf1B7r637d8krtrXKaxS6i5WrL7J7pVrpuvfNGhu9bHE7abJKbWqqlutfm25Ohy+Lq7r7txtubpw6vSey/BH9J5rnVMpSswmaWlCieVm1KbsINf+vsmeE+O66d3EZbH8K5fowxzL9eFPCs4Jbqb8ook8wpxRgL6zLPxt42MdEVR9wgwz8bDbC8HEvs7bvYVm311VhnrfXWXHft9ddghy322GSXbfbZaKettkhKOz1ty2tb2/bALM699NH6xi233f0O/+0zzR0jC7VFG5csbs0qiawy4hvCDbJEN8dacrnvymww4yPHfPHlgc/MtMAmexu5xY573rPmpXOeceNAKwsk3gfnjHqfJ3ssKO1TM304urDfTejs9NYueMH8Lmn53nnn3nvnqpOnOOR8S/248tRPb73p1Qcdvd5sD8460thj2nrU3Bc/vsa3iwoxhOvHu/vqmWO+OPNRCy36vcu7Pz/8IW9uM/62k9yQovc83fTtfsZLH5XaV7kDDu988Erd/wRYuO/57HiT2x7LIPg+qu2vfaMDn+vklz/nObBuCSQe+lKIO/GJEHkrK2H/VIi2EEKraMl7m7mat8G5AY5/wtMeDf9BV8Dr8RB6Q/Sf4UCFwQFKkHAnVB3oGCg73z3whVB8YtNuqEPxgFCBMcRhGK/4tyryToxWFOLLesjF8NmLhvGjm4/ASEIEcnBnZUTiGmW4NQLaUDoezF8Tp8hE772PkHoMFs6CKMUowjCN3RNgA5NIyR1OEIIE7CAeY5fICzpyiZ3k5O/q2MUFfrB8EbTkClvoxkZK8pR+G+Mb/ahILRZRjV78nBItKMs5wtGMQHxaJWupSidi0pDA/CILiUnL19mxmYyrYBxXN0g6QpOC1xRlKXt5SWbmsJWPlCP5NrkwRq7klr4kHSuPGMA7mnOVuYzlc35owmHm8Zk6kyf9slj/TGkCM5O6YyM3E+e9CiLSgNncJy9Jict7AsWgBbVmMFFJ0Ypa9KIYzahGN8rRjnr0oyANqUhHStKSmvSkKE3pQxOqUPtplKUKnSZABYnM8sF0orPEYip1eshPblGb4ISnQ1HoTjTGlJxH1af0ctpGdrpwqJEs6lMHulOodrOpVwWqU7clVaZSVZM0XaZVQWnUpbrSVrq0pU/Bik+tjjOUDD2rN5U2yXW+tZ1zLWf2tsrXu24TkvXzKREj+ku4tnSXBzWiXxvq1gzaE3jf7CtIBotNsUL2stFEbE33GtjKdnWEh1WrZeMaztD9VZz8zOsZFTtZiUJ0tEkt62vtmlpP/4r2s6WtpzqDJ1vC7harZF1pYcuqW9Walqu8Ze1CUbtcnEaVp7BE6G+dOVW9Kne20FXqD2fK2eAGtbl1Na4y0Xq6ZobXttPNLGyp6VoNqvS07H0sab0LWue+t2vYHSt4o1vd2N73a/ml6h/nu9//LjadxnUpY0U0XvXxl6jZ7W5zFSxXU4aVvMQtpBZ72imkmjWr5tUwbY3p4PIyl8N2c1UTURxPvAKXxNfEr2B9m+BFtlW96fUvhPVbXP0GGMclvnFoc2zf1g43aZEFMXN/POTkLthhVDzSLlmMXrd9t5osjbJ0nYzgFzM5viO+qZbJiFkd17fBPl5rQPm4ZR4nc//NGb6wTtF54NLSubZfNduATyxQwDq2n+3lG0X3/GGhUvfJhS6wkPVn0xm/Us5VTjJ9O5tiD7MVvpdG9DQDKWE0l7nIMBZwoI+53jsrWrmchm9iE7Ti/fnTsKD+8pi96mddTdnVm+1vrGkc6caGutY9PnSXha3kXXu2xkfWtKU9/OpFe9q6iF71sAm8aWbnWtmQJvafrSzZX5vZfNwudqqxLUzcblvSE1YzrE0tbTur28V5znatm41kX2e627PW1LtVzWt7izibVNb2qZFrYQmbervu7e1t5wzA6+57x/5et0TvTWku1/nc8Xb2v18ccCCnudSaBXmyK5xxMgMb1+v/pTjGod1tehM84qPk8zsHfmaUm5vm7oaVyqsKc4fL99srB/pPCcxdXRuY5EQPOZFdXnPtHj3oxg7zqMONZ2rDmaRMr7iXp87xB09b6B2Hcp+X/HCkj2fmWL75s9k39kSzu+FXVnqEjT5DtS8b1vkWt83n/nKrO72Pjl562S8+dJnHHNTVBvzPwUx1b0e98YlfdLuhLua2F53cJm8yuil7U8Fnue30tPzE995rvysc0CPXu5RFjnpSt57v9ZV13WGvesmPXuIpt/ax3fz3Nn9a9iZG/NWjfe3Y37r3/M598COv61bjfsTMz9biw/6wNyuV87Q3tOnrnfTFU7j23Cf7/6MPH+zuuz7I4Rc+mzGt+0rPPO/v+fLkcU7Qz78f9Bv3NfA7/fT++///ABiAAjiABFiABniACJiACriADNiADviAEBiBEjiBFFiBFniBGJiBGriBHNiBHviBKVV58mZ4eiOC8BZiI5hogwZTCCdoojd+JciC7edDL1hMK2h/J0hLa6eCqGSCmad+5DeDvKdx91eEOQiEdLd6drd+tCZ+5zeE6Rd6Sph9hceDzydeXndOg6d9YGd9R/h2uydqqVd1XYh3sweFfUeCaeh2gUeFOxd9ZseG00d6vwd3LSd3aNh0tqd8cXZ6yIZhPid1Y1iFOzhu+IZ/KZh2f9h4B5dWgv/4hGL4em1zXgLXiGiHh5HIcGEYMZTIcoQHh1qnf7dncFwnijAYdwuXh7lVg1h4iXyYfJ4HiR5XiVtIiKxYepr3aZ24Wpi3hoU4fF/HeJs3ioG4iFt3ineYiiXni7eoi47YinsYi5oojce4hKSojLO4fcTHepCXhZRHjBCXjbyYjDeniOi2c+a4jHoIi9CIanQ4b8fXh+yIi0jIjCm4i/UYh9jXdWZ4j8AIfttIZIaYc5IocOiIidq4jtJHjT0XkO3Yi4e4fHfne+J4XMa3ibkIj4P4hl4oXAx5cv7oigWZkAD5XKpIhsJokM1YkfBHfxhSiwNpZB+phvoIjnEYkzz/R5Jc6Ef42JPPSI87+H0yCXA/6Ywi+ZDkSJTBd3lJCZRFyZJPqYNCSFdRmZJQeZROmYg29oNMSXjz95U2GYqc2H/7l4TyaI8gqIUY+XgfJ4tlmJYoOX84SWhwqSL9Zn7TmJcnWZcXKZDeaIv9eHRgOJPVp5XYKJWB+YOg+I2HyWjRiH5oqZgd6ZDD6IKGuUdnaZLq6JV2KJZsd5ktZpaSiXyUSYuW+ZgFJ5qsFo/Nt5XhSJMESYN54nx+mE9fWIs+uJob9o5nd5uDmJv6tptXaJtciZsyOJusuYZCmZOwuZNdWTWEBpY6h4jXaI2qeTXRGZaM+YiMqJ0vuZET2Zqv/1iangh1PjmFeymFtWmUqGmaI5mRbxmFXJOd41mTjSmd1hmZC2lxcVmKV9meFfmc6Qaew9mQfWmM7DmPdXia7IeeKlmgAeqd6YiCREiR41hs+5ig5AmfPEmdHsmfjpeh/6mgEcqgEAluWRmEIZmZJRmb6fmX6umOibmhbLmZk+acMAmj4fldBymc/DejB/qiQKqWfkma9umW+fiJHrqfQsqiN+p4vzikKEl95RefYkOfSCp/d8mhAno2WKqX7gmiIip2jeZ9bViZ3EmPXapnZ2qgnimHabqg7sc9X9qWYoqQXJpwo+mkA4qkLdmjfsqbcOqG//ikWWeoxbeKRiijAP/KoTGqnzf5l4cKmD9aqSTqqDuqkJEqpX1KhXJZqJ1ajYS6qKhog1U5mEipqOupkfkZjJMapSq6qpjKhK6ao9eXqDiKjKoqnkVaoelniYf3qitppRHpq6XajRBKrCj6oLJqhXzakmOapOaZf+UZorhKqbyaqtN6qwRqqU1okS4qp6FJozhZrpOpmdUKrZ25ndoKpWdoo1U4qVraYSvKqNdJpKPaqDXKqpB5pO3KkRK5lNc6r5h5qVaprE/aguXonX/6rjoZqmHKj8FqnPUZrg+7mNZ6n7ZqrME4l9f6qLWqsd3aoLFqrycafxRbsCfLnM56rwm7pMG5sPTKsVYDnBb/e6EvC5qimqJZY7O5Gqd4mZrH2qTFaaJBGrGZKLRNCa8KK5vNWpbK6ZpLe7FTOZbJCq45q69QW6wfKrHZyrOQ+qZb+6YytbG/mrLdOYc6q6GbOrEj+62ourNJK65oiqAPK6wC+5tbuq952pgNe7Uq9rEwq6RYCUinirZeC7dtOqJh+7Oeurhk+qz/BLkHy7eWG7dza7WSy62BSqpcu7IAq7XJ+bkh27neSrpke643eyChe7Zqe7qES7NTKqjLaa4cJa94Wrl4C7s76X+467fDKq0u2boj9btA27emyqnEK1LGe6fcmLia2qIq1bx1q6aC67m7+podWq88Sru5C6sm/1u6Tmuwtiu6awm+3cu540uuoBqUe4u+qNufRiu2DOu9wMu98Zuxc0q+7Ru8Y8uuYIuuCOuuime6JCufgJup+Eq02guoyLq5ssuyVSq8IJu9bYvAzVrB9deqyxq0dAuvdcq0/WukNUu5fwvBB9zAwYuPneefiBnBGDuhyNvCH0yhKSzAuvu+/qunNEo5gzuU1nu+Ozy/AEyVtNrBMyy3JUrDNfzCN4zEOSzECYy98vueFKyjAauvHivFvmnFE/zFKwyq/8uyY6zB30mYn3rEWeu6XuywA+zA1Zu5Tpiv/EvFEuzGUdzGWYzBX8usfZyuqlvEjIvDGOu+ejuze1rHvLlLwCUbtT76xzh7x/gbu3z8rdS3uwYLrMUYx1Rrx1ussuJ7joF8xmDqwQw2ylT6w5JsoZZ7yaNrwRjqwlfsyagsxuvKyGxst288wo0cvY5LnJY8uc8rwrRMwr1rv9CHxRmsymVLxMPLzHgcrefJygIawp3stoQ5zV0LTZ/8wNvMr0o8q9TMw/mLydorzVU5wdVMuZqsuMM8yJTMl/I8z/Rcz/Z8z/icz/q8z/zcz/78zwAd0AI90BQYEAA7" alt="QR-код на скачивание Obsidian"><span>Отсканируй, чтобы<br>скачать Obsidian</span></div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAAB5UlEQVR4nO1aW44CMQxLEPe/clZx4rQdyooD2CtgaPmyHOe1HvYDXr/8yPQrQkwQbzOvp3ALD8t3S9HhuW7E1+ANPgysJV0WICo8YruRvna+wBU+RmI86xvxdfA1SK5SZIjODeLrwkSApDB3h3ttmVN8HfoKPKa0mqa2MN6Ir4Mvhh5iMHnCn2030hdRbtWocERhMaoDxBfR6dArG3b90GZf3Kn+2tEUBV/gZ+wLD9LXhhej0PNlNmWqU2jJoOKReMHmvVog8oTCda/zxdfD772aRr7xa1m/+scFOtRqIcvhWVbgQvoakBFngqxIZBfZ54rH0+/dIyJNbKpUaA2xKf/akcrJ3LgS5OqPqp3UPOcjHp21fClsPH8cTPE4QLxZZJ+d/XX12BF93F/E1zFf9a2P5KwiVpUvfS2UciIr1CMjdhaAs4mvhSkcbEY5y+7lX9d+CBqqQXTPvZApe4Ko/vFar0aF3t4UVQ+ZkN/f82Pgc58U5oHy43W+6r1MWxN8nklft/12HCu0HhcqHr/ut50T6fKuFpr2tf/st6NWtllHdGYsyO+/7Wu9LSujM6PRsb0VX8TBhMPLOLRnNMrvn3xFrHCcf5/oWZjmX7f6yzj4ehZgqMg0n7jvt79C/kWICeI3Jv4ApuwINRkzWJYAAAAASUVORK5CYII=" alt="QR-код на промпт структуры vault"><span>Отсканируй, чтобы<br>открыть промпт vault-setup</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 - Анатомия атомарной заметки -->
+  <section class="slide dark" id="s10">
+    <div class="giant-num">10</div>
+    <div class="slide-inner">
+      <h3>Блок 4 · Анатомия атомарной заметки</h3>
+      <h2 style="margin-top:14px;">Из чего состоит правильная заметка</h2>
+      <div class="steps">
+        <div class="step"><span class="n">-</span><span class="t"><b style="color:#ffffff;">Шапка</b> - id, title, date, source, tags</span></div>
+        <div class="step"><span class="n">-</span><span class="t"><b style="color:#ffffff;">Контент</b> - 2-5 предложений, своими словами</span></div>
+        <div class="step"><span class="n">-</span><span class="t"><b style="color:#ffffff;">Связи</b> - [[название другой заметки]] + короткое объяснение, почему они связаны</span></div>
+      </div>
+      <div class="note">Именно связи с объяснением "почему" превращают кучу файлов в настоящую базу знаний, по которой можно рассуждать.</div>
+    </div>
+  </section>
+
+  <!-- 11 - HANDS-ON /atomize -->
+  <section class="slide soft" id="s11">
+    <div class="giant-num">11</div>
+    <div class="slide-inner">
+      <h3>Блок 5 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Скилл /atomize</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Отсканируй QR, скопируй промпт и вставь в чат - Claude сам создаст скилл</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Проверь сразу: запусти /atomize на заметке из inbox/</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Проверка: появилась новая заметка в atomic/ со связями</span></div>
+      </div>
+      <div class="qr-row" style="margin-top:32px;">
+        <div class="note">Отсканируй, чтобы открыть промпт скилла /atomize.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACGklEQVR4nO1a2Y7DMAgE1P//5Vlx2W6VaPuwsokW0sNNeEBjPB5wGfSFyTdO1F5pjUTai4h9BB2AGHoRE5YnjVfay/AgwwbEjlDANZ80XitejlVCZkNEasWTxittQYINM12GTHot1nhdIwGDS1/IDLvwurN/sx5hQ0XI1qKmGTt2qB29bPcipADDxZUuVaOX7V6vkUNkCeWj5X0oLinqxVNqQdeg3RybZeqKqtHLGf4iB0cBSwQNP0cQdaOXQ3hBYXJwfHdc5X7h6GW7FzskmLkUt53M4rtq9HLEi53sR3YZija0766HPutHTl4P9ho8/4TZ/t3+2At2ZQVkyaZppRxm5NV8T59FI82WxPJIP7y7U3i29++PHGyfCAXJuyLzRKsavWz3Il17BILXRVYEjVvjd9Xo5YQXLL+0JTHrblcT0ORqPXGlJwjMLh9MTIxetNNa4dk+4gWlLOsUeufLNkfXYq3v30wUFM4FuJTYcYcfMNtH+J68gWM/ZzMntoKq0cup/gSC2L3Kjj6F1dpdP97UjzSPg6xmtCopWmJVZ1u2e/EU9ZywjVaOk1nr+5vzbSxaf2wCrSduz7c5pGswf55xd35dn28jD2q9h+iNHZRmEzm0P7qNI45kMkNQdWzV6OWoF+yc1hbg2AVgafaE6Df27yklmC/C4DNvibX+erOgKRp/yYnOVy5OB6zqbMtJ/fXA6KW9wqoi8QO+0AgvQUOGngAAAABJRU5ErkJggg==" alt="QR-код на промпт скилла atomize"><span>Отсканируй, чтобы<br>открыть промпт /atomize</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 - FAQ -->
+  <section class="slide dark" id="s12">
+    <div class="giant-num">12</div>
+    <div class="slide-inner">
+      <h3>Блок 5 · Если что-то не работает</h3>
+      <h2 style="margin-top:14px;">Письменный FAQ этой встречи</h2>
+      <p style="margin-top:30px; font-size:15px; max-width:62ch;">Технические проблемы с Obsidian/atomize и типичные смысловые ошибки - уже разобраны и записаны.</p>
+      <div class="qr-row" style="margin-top:24px;">
+        <div class="note">Отсканируй, если что-то не заработало с первого раза.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAACBklEQVR4nO1aSY4DQQiDKP//MiNjTFXPZKQ8wD70Up2TZcyWrPgCr29+FP6VYCaEd0TyqSKhtSy+V9b5Yr6Ed/MRYC1xAUkF1vp0vpivRSsnE0oiVfSzEdl8MV+LK9KyhZVR4OiZBhyPdzwOYGAMSMblRZn5evBV/QiCoDBeEoYvmZmvm6/xKgAsgSu9zt18Ce9jVbXpkAnyMjHztahJiLHXiiqegsF+M1/CMlHiBxGJLEnLR3RaXxekpDju3oc4h8ysrwdo7dkpMe782OShGMPd8SiACTHEerW6tidb4tN8CVRWsVRlzTVCQ789GjNfi9eGZLRXdcMI72K1OlKzvh7xWGCrqeq5xMQi20j71wMTgDVTHN2uUzxbXwKYKJCCqcRU+FNWoBKD97v++t1vZxsVnb8f6F87XrW+HvNopcjRl+wLsnP99QsvTuqrksUDZAXb704I6Jv9a9EtT0wLpAZ7uu756H77oJVTU2nNeqilhq57eyTr67nvqOYMGbLlxDcKzfXXExNycSYVZ/7Vh3i1voRrq5Ha0p4dpBYf5mtxlBTr9Cu6yQTW16f9dmmko/3Q0GV9/anv4xT3JKgfZ+nt/Ph5XxvrX13ds9+myOxfws1E9WCC868uJ7bMN18f9tvBP+XQxrS09fz+iWsMkZo+c04o77d/3bj/VfI/HI+CmRC+Y+IH/2Qq+V6CBn8AAAAASUVORK5CYII=" alt="QR-код FAQ встречи 2"><span>Отсканируй, чтобы<br>открыть FAQ</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 - HANDS-ON Правила компании -->
+  <section class="slide soft" id="s13">
+    <div class="giant-num">13</div>
+    <div class="slide-inner">
+      <h3>Блок 6 · Hands-on</h3>
+      <h2 style="margin-top:14px;">Достраиваем "Правила" продуктом компании</h2>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">Взять 2-3 реальных документа компании: прайс, регламент для сотрудников, FAQ для клиентов</span></div>
+        <div class="step"><span class="n">2</span><span class="t">Попросить Claude Code выделить из них ключевые факты - продукт, цены, правила, частые ответы</span></div>
+        <div class="step"><span class="n">3</span><span class="t">Добавить эти факты в файл-инструкцию рядом с личной ролью</span></div>
+      </div>
+      <div class="note">Сверься с политикой конфиденциальности компании - особенно если есть договоры или личные данные клиентов.</div>
+    </div>
+  </section>
+
+  <!-- 14 - Co-think + правило 5-5-5 -->
+  <section class="slide dark" id="s14">
+    <div class="giant-num">14</div>
+    <div class="slide-inner">
+      <h3>Блок 7 · Co-think</h3>
+      <h2 style="margin-top:14px;">Вопрос к базе - это не поиск по словам</h2>
+      <p class="lede" style="margin-top:20px;">Вот здесь база знаний окупается по-настоящему.</p>
+      <div class="steps" style="margin-top:28px;">
+        <div class="step"><span class="n">-</span><span class="t">Вопрос к базе знаний ≠ поиск по ключевым словам</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Ассистент видит связи между заметками и может предложить неочевидное сопоставление</span></div>
+        <div class="step"><span class="n">-</span><span class="t">Пример: "какие из моих идей за последний месяц связаны с ценообразованием?"</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Правило 5-5-5 -->
+  <section class="slide soft" id="s15">
+    <div class="giant-num">15</div>
+    <div class="slide-inner">
+      <h3>Блок 7 · Привычка</h3>
+      <h2 style="margin-top:14px;">Правило 5-5-5</h2>
+      <div class="steps">
+        <div class="step"><span class="n">5</span><span class="t">минут в день - daily-log</span></div>
+        <div class="step"><span class="n">5</span><span class="t">минут в день - atomize новых заметок</span></div>
+        <div class="step"><span class="n">5</span><span class="t">минут в неделю - разбор связей в графе</span></div>
+      </div>
+      <div style="display:flex; gap:32px; align-items:center; flex-wrap:wrap; margin-top:26px;">
+        <div class="note" style="margin-top:0; flex:1 1 380px;">Чтобы база не превратилась в заброшенную папку. Меньше, чем кажется, а результат накопительный. Не поставил daily-log со встречи 1 или потерял QR - вот он снова.</div>
+        <div class="qr-box"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACiElEQVR4nO1bXXPEIAhkmfv/f5kOuxjTt+RelFauXoxhbpQsH4JF2EPyp4x2OJ+QP+L675wWA6DBLpuxE3m9nkaXFflSzg8laWbIv4CaSNeobpcV+XJ5Gii1sCFNgTJv5lPrsiLfiDOk8SlGtth0ni04AdOnlHy03ea5v76H+glMttRwGKTuFr1W5MvliXGD0GdqOqT86+fpTTg/v3S6DOcthJpPu6zIl3J+SoC4NREhWsYUFm1W5HtwxozsU4yp6OmbOIyN5rk5J4RCup7gHa5+aT7y6cHnC38UEqSkGJY+iRAtDx+tEOLr46X7big7ijxpShOacvZdVuRLOY1ZjwHCtJbceSqYrxSJnXyIvY7nQUQKlHLyHC2BnnzIO8lDgfuImAqVHITcUxuN89WcobxS2smgJxdSb/bTUqbL59mFE7XBHBtLOvekcbUTf9qrfDJkIWUuFSIxJVJgjWM/7RWSg/shevqMluSMUspXKjQ20KMu8WfQ4dAbJSVY05TWoGkHdfZH38afpuGq1M3yXBeE+HJOyI+TZDPLaN4Fauvn2SQfgpmDr80lw9DRQz3tsiJfzxlX2D7NKAkVkNqJP59SVE1T1lI4HXouXQ892eC99+DEdZIhwVgSpUmtzbwd+2lPCaOqcRXgZFHvVTkc+2kv5IlC4fX9e9gqb79cj7r490FVKxY4q9oxvb11WZFvUN+cgf0tA1Knl6KE3mVFvsv5OtS5ELn3C6t24k/77nwdZgCvy9zT2+r37h05wa+Z/xxFJJz80hfyBAVX5Tgdqr0fBPVvfvN/coai+Mp3KhnKDCgFG0qIbDDPJv4I1R8HFHWsgXK8svfRZkW+lBPn/2X+0Nv0P8f5A3FhR1XhoIF/AAAAAElFTkSuQmCC" alt="QR-код скилла daily-log"><span>Отсканируй, чтобы<br>открыть скилл daily-log</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 - Что изменилось за две встречи -->
+  <section class="slide soft" id="s16">
+    <div class="giant-num">16</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Итоги встречи</h3>
+      <h2 style="margin-top:14px;">Что изменилось за эти две встречи</h2>
+      <div class="shift" style="align-items:stretch;">
+        <div class="box was" style="display:flex; flex-direction:column; justify-content:center;">
+          <h4>Было</h4>
+          <p>Ассистент, который знает только тебя лично.</p>
+        </div>
+        <div class="arrow" style="align-self:center; display:flex; align-items:center; justify-content:center;">→</div>
+        <div class="box now" style="display:flex; flex-direction:column; justify-content:center;">
+          <h4>Стало</h4>
+          <p>Ассистент с базой знаний компании и файлом-инструкцией, обогащённым продуктом и регламентами.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 - 5 слоёв по итогам встречи 2 -->
+  <section class="slide dark" id="s17">
+    <div class="giant-num">17</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Итоги встречи</h3>
+      <h2 style="margin-top:14px;">5 слоёв - факт</h2>
+      <div class="layer-tracker" style="max-width:560px;">
+        <div class="layer-row done"><span class="rn">I</span><span class="lbl">Мозг</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">II</span><span class="lbl">Память</span><span class="st">Готово</span></div>
+        <div class="layer-row done"><span class="rn">III</span><span class="lbl">Правила</span><span class="st">Готово</span></div>
+        <div class="layer-row"><span class="rn">IV</span><span class="lbl">Руки</span><span class="st">Впереди</span></div>
+        <div class="layer-row"><span class="rn">V</span><span class="lbl">Экран</span><span class="st">Впереди</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 - Домашнее задание -->
+  <section class="slide dark" id="s18">
+    <div class="giant-num">18</div>
+    <div class="slide-inner">
+      <h3>Блок 8 · Домашнее задание</h3>
+      <h2 style="margin-top:14px;">До встречи 3</h2>
+      <div style="display:flex; gap:32px; align-items:flex-start; flex-wrap:wrap; margin-top:40px;">
+        <div class="homework" style="margin-top:0; flex:1 1 380px;">
+          <div class="hw-item"><span class="box"></span><span class="t"><b>Атомизировать минимум 5 новых заметок, довести базу до 20+</b><small>Проверка - граф в Obsidian показывает связи, не изолированные точки; на прямой вопрос ассистент отвечает со ссылкой на конкретную заметку</small></span></div>
+          <div class="hw-item"><span class="box"></span><span class="t"><b>Продолжать daily-log каждый день</b><small>Проверка - в папке daily-log продолжают появляться новые файлы, без пропущенных дней</small></span></div>
+          <div class="hw-item"><span class="box"></span><span class="t"><b>Заранее поставить Docker Desktop</b><small>Проверка - приложение установлено и один раз открывалось, без него не запустится подключение Telegram на встрече 3</small></span></div>
+        </div>
+        <div style="flex:none; max-width:280px;">
+          <div class="qr-box"><img src="data:image/gif;base64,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" alt="QR-код на скачивание Docker Desktop"><span>Отсканируй, чтобы<br>скачать Docker Desktop</span></div>
+          <div class="note" style="margin-top:14px;">Заранее поставь Docker Desktop - без него не подключится Telegram на встрече 3.</div>
+        </div>
+      </div>
+      <div class="note">Это тоже стоит показать коллеге: открой граф связей в Obsidian и просто покажи, как выглядит база знаний компании.</div>
+    </div>
+  </section>
+
+  <!-- 18 - Анонс встречи 3 -->
+  <section class="slide dark" id="s19">
+    <div class="giant-num">19</div>
+    <div class="slide-inner">
+      <h3>Дальше</h3>
+      <h2 style="margin-top:14px;">Встреча 3 · Автоматизация календаря, почты, Telegram</h2>
+      <p class="lede" style="margin-top:20px;">Подключаем Telegram, почту и календарь и собираем дашборд, куда всё стягивается само - закрываем сразу два слоя: Руки и Экран.</p>
+      <div style="display:flex; gap:32px; align-items:center; flex-wrap:wrap; margin-top:36px;">
+        <div class="qr-box"><img src="data:image/gif;base64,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" alt="QR-код на скачивание Docker Desktop"><span>Отсканируй, чтобы<br>скачать Docker Desktop</span></div>
+        <div class="note" style="margin-top:0; flex:1 1 320px;">Если Docker Desktop ещё не стоит - поставь заранее, это сэкономит время в начале встречи 3.</div>
+      </div>
+    </div>
+    <div class="footline"><span>Цифровая команда компании</span><span>Встреча 2 из 6</span></div>
+  </section>
+
+</main>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var nav = document.getElementById('nav');
+    var counter = document.getElementById('counterNow');
+
+    slides.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      if (i === 0) b.classList.add('active');
+      b.addEventListener('click', function () {
+        s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      nav.appendChild(b);
+    });
+
+    var dots = Array.prototype.slice.call(nav.children);
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.55) {
+          var idx = slides.indexOf(entry.target);
+          dots.forEach(function (d) { d.classList.remove('active'); });
+          dots[idx].classList.add('active');
+          counter.textContent = String(idx + 1).padStart(2, '0');
+        }
+      });
+    }, { threshold: [0.55] });
+
+    slides.forEach(function (s) { io.observe(s); });
+
+    document.addEventListener('keydown', function (e) {
+      var activeIdx = dots.findIndex(function (d) { return d.classList.contains('active'); });
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        var next = slides[Math.min(activeIdx + 1, slides.length - 1)];
+        next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        var prev = slides[Math.max(activeIdx - 1, 0)];
+        prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  })();
+</script>
