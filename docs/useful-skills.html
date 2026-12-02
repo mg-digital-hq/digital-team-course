@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Список · Полезные скиллы · Курс</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f5f4f2; --surface: #ffffff; --ink: #1c1c1c; --muted: #6f6f6f;
+    --line: #dddad5; --accent: #001aff; --accent-soft: #e9ebff;
+    --font-display: "Century Gothic", "Avenir Next", "Segoe UI Semibold", "Segoe UI", sans-serif;
+    --font-serif: Georgia, "Times New Roman", serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #121212; --bg-soft: #191919; --surface: #1b1b1b; --ink: #f2f1ee; --muted: #9c9c9c;
+    --line: #333333; --accent: #5b73ff; --accent-soft: #202650;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121212; --bg-soft: #191919; --surface: #1b1b1b; --ink: #f2f1ee; --muted: #9c9c9c;
+      --line: #333333; --accent: #5b73ff; --accent-soft: #202650;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-display); }
+  ::selection { background: var(--accent); color: #fff; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+  .wrap { max-width: 760px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(18px, 5vw, 24px) 100px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: currentColor; }
+  h1 { font-size: clamp(28px, 4.4vw, 42px); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { font-family: var(--font-serif); color: var(--muted); font-size: 18px; line-height: 1.55; max-width: 58ch; margin: 18px 0 0; }
+
+  h2.week { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 44px 0 4px; display: flex; align-items: center; gap: 10px; }
+  h2.week::before { content: ""; width: 20px; height: 1px; background: currentColor; }
+
+  .skill { border: 1px solid var(--line); background: var(--surface); padding: 18px 22px; margin-top: 12px; }
+  .skill .name { font-family: var(--font-mono, monospace); font-weight: 700; color: var(--accent); font-size: 15px; }
+  .skill .def { font-family: var(--font-serif); font-size: 14.5px; color: var(--ink); margin-top: 6px; line-height: 1.5; }
+
+  footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .theme-toggle { position: fixed; right: 18px; bottom: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 15px; }
+  .download { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 13px; font-weight: 650; text-underline-offset: .17em; }
+  .week.print-only { display: none; }
+  @media print {
+    .week.print-only { display: flex; }
+    .print-break { break-before: page; }
+    @page { size: Letter; margin: 28.5pt 0 0; }
+    .wrap { max-width: none; padding: 0 44px 40px; }
+    .skill { padding: 12px 16px; margin-top: 8px; break-inside: avoid; }
+    .skill .def { font-size: 14px; margin-top: 4px; }
+    .download { margin-top: 4px; }
+    .eyebrow { margin-bottom: 10px; }
+    .lede { font-size: 16px; margin-top: 10px; }
+    h2.week { margin-top: 22px; break-after: avoid; }
+    h2.week.print-break { margin-top: 0; }
+    footer { margin-top: 25px; padding-top: 10px; break-inside: avoid; }
+    .theme-toggle { display: none; }
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Цифровая команда компании · Весь курс</div>
+  <h1>Полезные скиллы Claude</h1>
+  <p class="lede">Скиллы, шаблоны и подключения из курса «Цифровая команда компании».</p>
+
+  <h2 class="week">Встреча 1</h2>
+  <div class="skill">
+    <div class="name">Скилл онбординга</div>
+    <div class="def">Создаёт CLAUDE.md с вашей ролью, задачами и рабочими правилами. Достаточно запустить один раз в начале.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/onboarding.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <div class="skill">
+    <div class="name">/daily-log</div>
+    <div class="def">Помогает подвести короткие итоги дня и сохранить их в заметки. Эти записи можно использовать для утренней сводки.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/daily-log.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <h2 class="week">Встреча 2</h2>
+  <div class="skill">
+    <div class="name">/atomize</div>
+    <div class="def">Разбивает запись из inbox/ на короткие заметки и предлагает связи с материалами из базы знаний. Результат сохраняется в atomic/.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/prompts/atomize.html">Открыть промпт скилла</a>
+  </div>
+  <h2 class="week">Встреча 3</h2>
+  <div class="skill">
+    <div class="name">Telegram MCP</div>
+    <div class="def">Подключает Telegram к Claude. После настройки Claude сможет читать доступные сообщения и готовить черновики ответов. Перед отправкой проверьте черновик.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/telegram-mcp-setup.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <div class="skill">
+    <div class="name">WhatsApp MCP</div>
+    <div class="def">Настраивает подключение WhatsApp через локальный мост, чтобы Claude мог читать чаты и готовить черновики ответов.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/whatsapp-mcp-setup.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <div class="skill">
+    <div class="name">Claude в Chrome</div>
+    <div class="def">Расширение для работы с сайтами. В уроке можно поручить Claude собрать нужную информацию со страницы.</div>
+    <a class="download" href="https://code.claude.com/docs/en/chrome">Открыть инструкцию Claude</a>
+  </div>
+  <h2 class="week print-only print-break">Встреча 3 · продолжение</h2>
+  <div class="skill">
+    <div class="name">Gmail и Google Календарь</div>
+    <div class="def">Подключите встроенные коннекторы, чтобы находить письма, готовить черновики и проверять, какие встречи впереди.</div>
+    <a class="download" href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors">Открыть инструкцию по подключению</a>
+  </div>
+  <div class="skill">
+    <div class="name">Schedule Task</div>
+    <div class="def">Встроенные задачи по расписанию в Claude Desktop. В курсе на этом примере настраивается автоматическая сводка важных писем.</div>
+    <a class="download" href="https://code.claude.com/docs/en/desktop">Открыть инструкцию Claude Desktop</a>
+  </div>
+  <div class="skill">
+    <div class="name">Правило про внешний текст</div>
+    <div class="def">Сохраняйте в рабочих правилах Claude указание обращаться с текстом из писем, файлов и сайтов как с данными. Действия вроде отправки и публикации подтверждайте отдельно.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/presentations/%D0%B2%D1%81%D1%82%D1%80%D0%B5%D1%87%D0%B0-3-%D0%BF%D1%80%D0%B5%D0%B7%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F.pdf#page=20">Открыть правила на слайде 20</a>
+  </div>
+  <h2 class="week">Встреча 4</h2>
+  <div class="skill">
+    <div class="name">AnySite MCP</div>
+    <div class="def">Коннектор для поиска открытых профилей, публикаций и сведений о компаниях. Подключение показано на встрече 3, а на встрече 4 он используется для исследования.</div>
+    <a class="download" href="https://anysite.io/products/mcp/">Открыть инструкцию AnySite</a>
+  </div>
+  <div class="skill">
+    <div class="name">researcher-агент</div>
+    <div class="def">Шаблон субагента для исследования рынка, конкурента или партнёра со ссылками на источники.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/prompts/researcher-agent.html">Открыть шаблон агента</a>
+  </div>
+  <div class="skill">
+    <div class="name">/council</div>
+    <div class="def">Несколько субагентов независимо оценивают одно решение. Можно сравнить аргументы и увидеть, где оценки расходятся.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/council.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <div class="skill">
+    <div class="name">Unipile MCP</div>
+    <div class="def">В уроке 4 подключается для работы с LinkedIn и публикации постов.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/prompts/unipile-setup.html">Открыть инструкцию по подключению</a>
+  </div>
+  <h2 class="week print-break">Встреча 5</h2>
+  <div class="skill">
+    <div class="name">cos-review</div>
+    <div class="def">Проверяет рабочую папку и MCP-подключения, помогает оценить готовность цифрового сотрудника и посчитать баллы. Можно повторно запустить на встрече 6.</div>
+    <a class="download" href="https://raw.githubusercontent.com/mg-digital-hq/digital-team-course/main/skills/cos-review.zip">Скачать ZIP с GitHub</a>
+  </div>
+  <div class="skill">
+    <div class="name">Хуки (hooks)</div>
+    <div class="def">Автоматические действия на события Claude Code, например SessionStart, PreCompact или Stop. Настраиваются в .claude/settings.json.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/prompts/hook-template.html">Открыть шаблон файла хука</a>
+  </div>
+  <div class="skill">
+    <div class="name">Цифровой аналитик</div>
+    <div class="def">Четыре промпта для анализа выгрузки сделок. В отчёте можно увидеть выручку, средний чек и конверсию по этапам, а затем настроить регулярный запуск.</div>
+    <a class="download" href="https://mg-digital-hq.github.io/digital-team-course/prompts/sales-analyst.html">Открыть промпты цифрового аналитика</a>
+  </div>
+
+  <footer>
+    <span>Цифровая команда компании · Весь курс</span>
+  </footer>
+</div>
+
+<button class="theme-toggle" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">◐</button>
+<script>
+  var root = document.documentElement;
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("цк-prompt-theme", next); } catch (e) {}
+  });
+  try {
+    var saved = localStorage.getItem("цк-prompt-theme");
+    if (saved) root.setAttribute("data-theme", saved);
+  } catch (e) {}
+</script>
+
+</html>
